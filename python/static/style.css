@@ -1,0 +1,1252 @@
+/* PG Rent Manager — one premium colour, evenly aligned layout.
+   Deep emerald shades on white and soft mint only.
+   Small green/red accents are kept solely for paid/due meaning.
+   One spacing scale, one card padding, one radius, equal-height grids. */
+:root {
+  --brand-950: #022c22;
+  --brand-900: #064e3b;
+  --brand-800: #065f46;
+  --brand-700: #047857;
+  --brand-600: #059669;
+  --brand-500: #10b981;
+  --brand-400: #34d399;
+  --brand-300: #6ee7b7;
+  --brand-200: #a7f3d0;
+  --brand-100: #d1fae5;
+  --brand-50: #ecfdf5;
+  --ink: #0f2f27;
+  --muted: #527066;
+  --paid: #16a34a;
+  --paid-bg: #dcfce7;
+  --due: #b91c1c;
+  --due-bg: #fee2e2;
+  /* Alignment system: every gap/padding below comes from this scale. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --radius: 16px;
+  --radius-sm: 12px;
+  --control-height: 44px;
+  --shadow: 0 4px 16px rgba(4, 47, 36, .08);
+  --shadow-lift: 0 8px 24px rgba(4, 47, 36, .14);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; color: var(--ink); font-size: 16px; line-height: 1.5;
+  font-family: "Segoe UI", system-ui, -apple-system, Arial, Helvetica, sans-serif;
+  background: linear-gradient(180deg, #f0fdf7 0%, #dcf7ea 55%, #fbfffc 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+.container { max-width: 1040px; margin: 0 auto; padding: var(--space-5) var(--space-4) 48px; }
+h1 {
+  font-size: clamp(24px, 4vw, 30px); line-height: 1.25; margin: 0 0 var(--space-3);
+  background: linear-gradient(92deg, var(--brand-950), var(--brand-600));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+h2 { color: var(--brand-700); font-size: 20px; line-height: 1.3; margin: 0 0 var(--space-3); }
+h3 { color: var(--brand-800); font-size: 17px; line-height: 1.35; margin: 0 0 var(--space-2); }
+p { margin: 0 0 var(--space-3); }
+p:last-child { margin-bottom: 0; }
+ul { margin: 0 0 var(--space-3); padding-left: 20px; }
+small { font-size: 14px; }
+a { color: var(--brand-600); font-weight: 600; }
+a:hover { color: var(--brand-500); }
+:focus-visible { outline: 3px solid var(--brand-400); outline-offset: 2px; border-radius: 8px; }
+
+/* ---------- Top bar: brand + language on one row, nav below ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: grid; grid-template-columns: 1fr auto; align-items: center;
+  column-gap: var(--space-4); row-gap: var(--space-3);
+  color: #fff; padding: var(--space-3) var(--space-4);
+  background: linear-gradient(100deg, var(--brand-950) 0%, var(--brand-700) 55%, var(--brand-600) 100%);
+  box-shadow: 0 6px 20px rgba(2, 44, 34, .28);
+}
+.topbar .brand { font-size: 18px; letter-spacing: .2px; line-height: 1.3; min-width: 0; }
+.topbar .brand small { color: var(--brand-200); font-weight: 600; font-size: 13px; }
+.topbar nav {
+  grid-column: 1 / -1;
+  display: flex; flex-wrap: nowrap; gap: var(--space-2); align-items: stretch;
+  overflow-x: auto; padding-bottom: 2px; scrollbar-width: none;
+}
+.topbar nav::-webkit-scrollbar { display: none; }
+.topbar nav a {
+  color: #fff; text-decoration: none; font-weight: 700; font-size: 14px;
+  min-height: 40px; padding: 0 14px; border-radius: 999px; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  background: rgba(255, 255, 255, .14);
+  border: 1px solid rgba(255, 255, 255, .32);
+  transition: background .15s ease;
+}
+.topbar nav a:hover { background: rgba(255, 255, 255, .28); }
+.topbar nav a.nav-active {
+  background: #fff; color: var(--brand-700); border-color: #fff;
+  box-shadow: 0 4px 12px rgba(2, 44, 34, .30);
+}
+.badge {
+  background: #fff; color: var(--brand-700);
+  padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
+}
+
+/* ---------- Language switcher: fixed width, never truncated ---------- */
+.lang-switch { margin: 0; }
+.lang-switch label {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  margin: 0; font-size: 14px; font-weight: 700; color: inherit; white-space: nowrap;
+}
+.lang-switch select {
+  width: 168px; min-width: 168px; min-height: 40px; margin: 0;
+  padding: 0 32px 0 12px; font-size: 15px; font-weight: 600;
+  border-radius: 999px; border: 2px solid rgba(255, 255, 255, .6);
+  text-overflow: ellipsis;
+}
+.welcome-card .lang-switch { display: block; text-align: right; margin: 0 0 var(--space-3); }
+.welcome-card .lang-switch select { border-color: var(--brand-200); }
+
+/* ---------- Month switcher: equal pills, month centred ---------- */
+.month-nav {
+  display: flex; align-items: center; gap: var(--space-3);
+  margin: 0 0 var(--space-4); font-weight: 700;
+}
+.month-nav a {
+  min-height: 40px; padding: 0 16px; border-radius: 999px; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #fff; color: var(--brand-700); border: 1px solid var(--brand-300);
+  white-space: nowrap;
+}
+.month-nav a:hover { background: var(--brand-50); }
+.month-nav .month-label { flex: 1; text-align: center; color: var(--brand-950); }
+
+/* ---------- Cards: same padding, radius and shadow everywhere ---------- */
+.card {
+  position: relative; overflow: hidden;
+  background: rgba(255, 255, 255, .97);
+  border: 1px solid var(--brand-200);
+  border-radius: var(--radius); padding: var(--space-5); margin: 0 0 var(--space-4);
+  box-shadow: var(--shadow);
+}
+.card::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 4px;
+  background: linear-gradient(90deg, var(--brand-950), var(--brand-600), var(--brand-400));
+}
+.room-card { transition: box-shadow .18s ease; }
+.room-card:hover { box-shadow: var(--shadow-lift); }
+.room-card h3 { font-size: 19px; }
+a.room-link { color: var(--brand-700); text-decoration: none; }
+a.room-link:hover { color: var(--brand-500); text-decoration: underline; }
+.flash {
+  background: var(--brand-50);
+  border: 1px solid var(--brand-300); border-left: 6px solid var(--brand-600);
+  color: var(--brand-950); font-weight: 600;
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm);
+  margin: 0 0 var(--space-4); box-shadow: var(--shadow);
+}
+.note {
+  background: linear-gradient(135deg, var(--brand-50), var(--brand-100));
+  border-left: 6px solid var(--brand-500); color: var(--brand-950);
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm);
+}
+.empty { background: linear-gradient(135deg, #fff, var(--brand-50)); text-align: left; }
+
+/* ---------- Forms & buttons: one control height, aligned labels ---------- */
+label { display: block; margin: 0 0 var(--space-3); font-weight: 700; color: var(--brand-950); }
+input, select, textarea {
+  display: block; width: 100%; min-height: var(--control-height);
+  padding: 10px 12px; margin-top: 6px;
+  border: 2px solid var(--brand-200); border-radius: var(--radius-sm); font-size: 16px;
+  background: #fff; color: var(--ink);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+textarea { min-height: 88px; }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--brand-500); outline: none;
+  box-shadow: 0 0 0 4px rgba(5, 150, 105, .20);
+}
+button, .button {
+  background: linear-gradient(135deg, var(--brand-700), var(--brand-500));
+  color: #fff; border: 0; border-radius: var(--radius-sm);
+  min-height: var(--control-height); padding: 0 16px;
+  font-size: 15px; font-weight: 700; cursor: pointer; line-height: 1.25;
+  text-decoration: none; display: inline-flex; align-items: center;
+  justify-content: center; gap: 6px; margin: 2px 4px 2px 0; text-align: center;
+  box-shadow: 0 4px 12px rgba(4, 120, 87, .22);
+  transition: filter .15s ease, box-shadow .15s ease;
+}
+button:hover, .button:hover { filter: brightness(1.08);
+  box-shadow: 0 6px 16px rgba(4, 120, 87, .30); }
+button.primary { width: 100%; font-size: 16px; margin: var(--space-2) 0 0;
+  background: linear-gradient(135deg, var(--brand-950), var(--brand-600)); }
+a.button.primary-link { background: linear-gradient(135deg, var(--brand-800), var(--brand-500)); }
+button.danger { background: #fff; color: var(--due);
+  border: 2px solid var(--due); box-shadow: none; }
+button.danger:hover { background: var(--due-bg); filter: none; }
+.danger-zone { border-color: var(--brand-300); background: linear-gradient(135deg, #fff, var(--brand-50)); }
+label.check { display: flex; gap: 10px; align-items: center; min-height: var(--control-height); }
+label.check input { width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--brand-600); }
+details { margin: var(--space-2) 0; } summary { cursor: pointer; font-weight: 700; color: var(--brand-700); }
+
+/* ---------- Tables: compact, even rows ---------- */
+table {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  background: #fff; margin: var(--space-3) 0; border-radius: var(--radius-sm);
+  overflow: hidden; box-shadow: var(--shadow); font-size: 15px;
+}
+th {
+  background: linear-gradient(100deg, var(--brand-950), var(--brand-600)); color: #fff;
+  padding: 10px 12px; text-align: left; font-size: 14px;
+}
+td { border-bottom: 1px solid var(--brand-100); padding: 10px 12px; text-align: left; vertical-align: middle; }
+tbody tr:nth-child(even) td { background: var(--brand-50); }
+tbody tr:hover td { background: var(--brand-100); }
+td button, td .button { min-height: 38px; font-size: 14px; padding: 0 12px; }
+form.inline { display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 2px 0; }
+form.inline input { width: 130px; min-height: 38px; margin: 0; }
+td form { margin: 2px 0; }
+
+/* ---------- Stats & emoji tiles: equal columns, equal height ---------- */
+.stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3); align-items: stretch; margin: 0 0 var(--space-4);
+}
+.stat {
+  background: #fff; border: 1px solid var(--brand-200); border-radius: var(--radius);
+  padding: var(--space-4); box-shadow: var(--shadow);
+  display: grid; gap: 2px; align-content: start; height: 100%;
+}
+.stat span { color: var(--muted); display: block; font-weight: 600; font-size: 14px; }
+.stat strong { font-size: 22px; line-height: 1.25; color: var(--brand-950); }
+.count-tiles { grid-template-columns: repeat(4, 1fr); }
+a.stat {
+  text-decoration: none; color: var(--ink); justify-items: start;
+  background: linear-gradient(160deg, #fff, var(--brand-50));
+  transition: box-shadow .18s ease;
+}
+a.stat:hover { box-shadow: var(--shadow-lift); }
+.tile-icon, .finance-icon {
+  font-size: 24px; line-height: 1; width: 48px; height: 48px;
+  display: grid; place-items: center; border-radius: 14px; margin-bottom: var(--space-2);
+  background: linear-gradient(145deg, var(--brand-100), var(--brand-200));
+  box-shadow: inset 0 -3px 0 rgba(4, 47, 36, .08), inset 0 2px 0 #fff;
+}
+.tile-tenants, .tile-beds, .tile-staff, .tile-dues, .tile-finance {
+  background: linear-gradient(160deg, #fff, var(--brand-50));
+}
+
+/* ---------- Finance Overview: three equal cards ---------- */
+.finance-overview {
+  background: linear-gradient(135deg, rgba(255,255,255,.97), rgba(209,250,229,.97));
+  border-color: var(--brand-200);
+}
+.finance-cards {
+  display: grid; gap: var(--space-3); align-items: stretch;
+  grid-template-columns: repeat(3, 1fr);
+}
+.finance-card {
+  border-radius: var(--radius); padding: var(--space-4);
+  color: var(--brand-950); background: #fff;
+  border: 1px solid var(--brand-200);
+  display: grid; gap: 4px; align-content: start; height: 100%;
+  box-shadow: var(--shadow);
+}
+.finance-card > span:not(.finance-icon) { font-weight: 700; font-size: 15px; }
+/* Small status colour only: green amount = collected, red amount = due. */
+.finance-card.collection strong { color: var(--paid); }
+.finance-card.due strong { color: var(--due); }
+.finance-card.saving {
+  color: #fff; border-color: transparent;
+  background: linear-gradient(140deg, var(--brand-950), var(--brand-600) 85%);
+  box-shadow: 0 8px 20px rgba(4, 47, 36, .26);
+}
+.finance-card.saving.negative strong { color: #fecaca; }
+.finance-card strong { font-size: clamp(22px, 3vw, 26px); line-height: 1.25; letter-spacing: .2px; }
+.finance-card small { color: var(--muted); line-height: 1.45; }
+.finance-card.saving small { color: var(--brand-100); }
+.finance-card.saving .finance-icon.saving-icon {
+  border-radius: 50%; border: 2px solid rgba(255, 255, 255, .95);
+  background: var(--brand-600); color: #fff;
+  font-size: 26px; font-weight: 800;
+}
+
+/* ---------- Quick View: two equal columns ---------- */
+.quick-view { background: linear-gradient(135deg, rgba(255,255,255,.97), rgba(236,253,245,.97)); }
+.quick-columns {
+  display: grid; gap: var(--space-3); align-items: stretch;
+  grid-template-columns: repeat(2, 1fr);
+}
+.quick-column { border-radius: var(--radius); padding: var(--space-4); height: 100%;
+  background: #fff; border: 2px solid var(--brand-200); }
+.paid-column { border-color: var(--paid); }
+.unpaid-column { border-color: var(--due); }
+.quick-column ul { list-style: none; margin: 0; padding: 0; }
+.quick-column li { padding: var(--space-2) 0; border-bottom: 1px dashed var(--brand-200);
+  display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.quick-column li:last-child { border-bottom: 0; }
+
+/* ---------- Badges & statuses ---------- */
+.status { padding: 3px 10px; border-radius: 999px; font-weight: 800;
+  text-transform: capitalize; font-size: 13px; white-space: nowrap; }
+.status.paid    { background: var(--paid-bg); color: #14532d; }
+.status.pending { background: var(--brand-100); color: var(--brand-800); }
+.status.partial { background: var(--brand-200); color: var(--brand-950); }
+.status.overdue { background: var(--due-bg); color: #7f1d1d; }
+.badge-available, .badge-full, .badge-vacating {
+  padding: 3px 10px; border-radius: 999px; font-size: 13px;
+  font-weight: 800; white-space: nowrap; display: inline-block;
+}
+.badge-available { background: var(--paid-bg); color: #14532d; border: 1px solid var(--paid); }
+.badge-full { background: var(--due-bg); color: #7f1d1d; border: 1px solid var(--due); }
+.badge-vacating { background: var(--brand-100); color: var(--brand-800);
+  border: 1px solid var(--brand-400); }
+.availability-card { border-color: var(--brand-300);
+  background: linear-gradient(135deg, rgba(255,255,255,.97), rgba(209,250,229,.97)); }
+.upcoming-vacates li { margin-bottom: var(--space-2); line-height: 1.6; }
+.vacate-card .warning, .upcoming-vacates .warning { color: var(--due); font-weight: 700; }
+
+/* ---------- Welcome: deep emerald, balanced card, gentle animation ----
+   Motion uses transform/opacity only, so it stays smooth on phones.
+   Everything stops under prefers-reduced-motion (see the media query). */
+.welcome {
+  min-height: 72vh; display: grid; place-items: center; border-radius: 20px;
+  padding: var(--space-4) var(--space-3); position: relative; overflow: hidden;
+  isolation: isolate;
+  box-shadow: var(--shadow-lift);
+  background: linear-gradient(160deg, var(--brand-950), var(--brand-700) 58%, var(--brand-600));
+}
+/* Slow zoom/pan glow layer behind the card (the "PG background" feel). */
+.welcome::before {
+  content: ""; position: absolute; inset: -18%; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(520px 300px at 12% 0%, rgba(52, 211, 153, .50), transparent 65%),
+    radial-gradient(560px 340px at 92% 100%, rgba(16, 185, 129, .48), transparent 65%),
+    radial-gradient(420px 260px at 85% 8%, rgba(209, 250, 229, .28), transparent 65%);
+  animation: welcome-bg-drift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes welcome-bg-drift {
+  from { transform: scale(1) translate3d(-1.5%, -1%, 0); }
+  to   { transform: scale(1.07) translate3d(1.5%, 1.5%, 0); }
+}
+.welcome-card {
+  background: linear-gradient(165deg, rgba(255,255,255,.99), rgba(236,253,245,.97));
+  max-width: 340px; width: 100%;
+  border: 1px solid rgba(255, 255, 255, .85);
+  border-radius: 20px; padding: 14px 14px 12px; position: relative; overflow: hidden;
+  box-shadow: 0 14px 32px rgba(2, 44, 34, .38),
+              0 0 0 6px rgba(255, 255, 255, .10),
+              inset 0 1px 0 #fff;
+  animation: welcome-card-in .7s cubic-bezier(.22, .9, .3, 1) both;
+}
+.welcome-card::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 5px;
+  background: linear-gradient(90deg, var(--brand-950), var(--brand-600), var(--brand-400));
+}
+@keyframes welcome-card-in {
+  from { opacity: 0; transform: translateY(26px) scale(.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+/* Staggered entrance: icons, title, tagline, tabs, form, demo link. */
+.welcome-card h1 { text-align: center; margin: 0 0 var(--space-2);
+  animation: welcome-rise-in .55s ease-out .28s both; }
+.welcome-card > p { text-align: center; color: var(--muted); font-weight: 600; }
+.welcome-tagline { animation: welcome-rise-in .55s ease-out .38s both; }
+.welcome-emoji {
+  display: flex; justify-content: center; gap: var(--space-2); font-size: 28px;
+  margin: 0 0 var(--space-3);
+}
+.welcome-emoji span {
+  width: 54px; height: 54px; display: grid; place-items: center; border-radius: 16px;
+  background: linear-gradient(145deg, var(--brand-50), var(--brand-200));
+  box-shadow: inset 0 -3px 0 rgba(4, 47, 36, .10), inset 0 2px 0 #fff;
+  animation: welcome-icon-pop .5s ease-out both;
+}
+.welcome-emoji span:nth-child(1) { animation-delay: .10s; }
+.welcome-emoji span:nth-child(2) { animation-delay: .18s; }
+.welcome-emoji span:nth-child(3) { animation-delay: .26s; }
+.welcome-emoji span:nth-child(4) { animation-delay: .34s; }
+@keyframes welcome-icon-pop {
+  from { opacity: 0; transform: translateY(14px) scale(.7); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes welcome-rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-3);
+  animation: welcome-rise-in .55s ease-out .46s both; }
+.tabs button {
+  flex: 1; margin: 0;
+  background: linear-gradient(135deg, var(--brand-200), var(--brand-100));
+  color: var(--brand-800); box-shadow: none;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease,
+              background .25s ease, color .25s ease;
+}
+.tabs button.tab-active {
+  background: linear-gradient(135deg, var(--brand-700), var(--brand-500));
+  color: #fff; box-shadow: 0 6px 16px rgba(4, 120, 87, .32);
+}
+/* Tab switch: the newly shown form fades and slides in. */
+.auth-form { animation: welcome-rise-in .55s ease-out .54s both; }
+.auth-form-enter { animation: welcome-form-in .38s ease-out both; }
+@keyframes welcome-form-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+/* Buttons on the welcome card: lift on hover, press on tap, shine sweep. */
+.welcome-card button {
+  position: relative; overflow: hidden;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease,
+              background .25s ease, color .25s ease;
+}
+.welcome-card button:hover { transform: translateY(-2px); }
+.welcome-card button:active { transform: translateY(0) scale(.98); }
+.welcome-card input, .welcome-card select {
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.welcome-card input:focus, .welcome-card select:focus { transform: translateY(-1px); }
+.demo-link { text-align: center; font-weight: 600; margin-top: var(--space-3);
+  animation: welcome-rise-in .55s ease-out .62s both; }
+.demo-link a {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px;
+  border-radius: 999px; text-decoration: none;
+  background: var(--brand-50); color: var(--brand-700);
+  border: 1px solid var(--brand-300);
+  transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.demo-link a:hover { background: var(--brand-100); transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(4, 120, 87, .18); }
+.demo-link a:active { transform: scale(.98); }
+
+/* Compact simple login card: small, clean, light animation only. */
+.welcome-card .lang-switch {
+  position: absolute; top: 12px; right: 12px; z-index: 2; margin: 0;
+}
+.welcome-card .lang-switch label { font-size: 0; gap: 0; }
+.welcome-card .lang-switch select {
+  width: 104px; min-width: 104px; min-height: 32px;
+  padding: 0 26px 0 10px; font-size: 13px; border-radius: 999px;
+  background: rgba(236, 253, 245, .92);
+}
+.welcome-emoji {
+  position: relative; gap: 5px; font-size: 19px;
+  margin: 18px 0 6px; padding: 0;
+}
+.welcome-emoji span {
+  position: relative; z-index: 1;
+  width: 36px; height: 36px; border-radius: 12px;
+  box-shadow: 0 6px 14px rgba(4,120,87,.16),
+              inset 0 -3px 0 rgba(4,47,36,.10), inset 0 2px 0 #fff;
+}
+.welcome-card h1 {
+  font-size: 24px; margin-bottom: 10px;
+  animation: welcome-rise-in .5s ease-out .22s both;
+}
+.welcome-tagline { font-size: 14px; line-height: 1.4; margin-bottom: 12px; }
+.tabs {
+  gap: 4px; margin-bottom: 10px; padding: 3px;
+  background: var(--brand-50); border: 1px solid var(--brand-100);
+  border-radius: 999px;
+}
+.tabs button {
+  min-height: 36px; padding: 0 8px;
+  border-radius: 999px; font-size: 14px;
+}
+.auth-form label { font-size: 13.5px; margin-bottom: 7px; }
+.auth-form input {
+  min-height: 40px; margin-top: 3px; padding: 7px 11px;
+  font-size: 14.5px; border-radius: 11px; background: rgba(255,255,255,.96);
+}
+.auth-form small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.35; }
+.auth-form label { animation: welcome-rise-in .45s ease-out both; }
+.auth-form label:nth-of-type(1) { animation-delay: .05s; }
+.auth-form label:nth-of-type(2) { animation-delay: .11s; }
+.auth-form label:nth-of-type(3) { animation-delay: .17s; }
+.auth-form label:nth-of-type(4) { animation-delay: .23s; }
+.welcome-card button.primary {
+  min-height: 44px; margin-top: 3px; border-radius: 12px; font-size: 15px;
+  box-shadow: 0 10px 20px rgba(4,120,87,.30);
+}
+.demo-link { font-size: 13.5px; margin-top: 8px; }
+.demo-link a { min-height: 32px; padding: 0 12px; }
+
+/* ---------- Tenants / rooms / documents / staff ---------- */
+.tenant-grid {
+  display: grid; gap: var(--space-3); align-items: stretch;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  margin-bottom: var(--space-4);
+}
+.tenant-card { margin: 0; height: 100%; }
+.tenant-photo { width: 64px; height: 64px; object-fit: cover; border-radius: 50%;
+  border: 3px solid var(--brand-300); }
+.tenant-avatar { width: 64px; height: 64px; border-radius: 50%;
+  background: linear-gradient(145deg, var(--brand-800), var(--brand-500));
+  color: #fff; font-size: 27px; font-weight: 800; display: grid; place-items: center; }
+.empty-bed-card { border: 2px dashed var(--brand-400);
+  background: linear-gradient(160deg, #fff, var(--brand-50)); }
+.empty-avatar { background: linear-gradient(145deg, var(--brand-100), var(--brand-200)); color: var(--brand-800); }
+.document-fields { margin: 0 0 var(--space-3); padding: var(--space-4); border-radius: var(--radius);
+  background: linear-gradient(135deg, #fff, var(--brand-50)); border: 1px dashed var(--brand-400); }
+.document-row { display: grid; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.document-list { padding-left: 20px; }
+.document-list li { margin: 0 0 var(--space-2); }
+.staff-card .advance-form { background: linear-gradient(135deg, #fff, var(--brand-50));
+  border-radius: var(--radius); padding: var(--space-4); margin-top: var(--space-3); }
+.advance-warning { background: #fff;
+  border: 1px solid var(--due); border-left: 6px solid var(--due);
+  padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm);
+  color: #7f1d1d; font-weight: 600; }
+
+/* ---------- Payment history popup ---------- */
+.modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid;
+  place-items: center; padding: var(--space-4);
+  background: rgba(2, 44, 34, .58); backdrop-filter: blur(4px); }
+.modal-backdrop[hidden] { display: none; }
+.modal-card { position: relative; background: #fff; border-radius: 20px;
+  padding: var(--space-5); width: 100%; max-width: 620px; max-height: 88vh; overflow: auto;
+  box-shadow: 0 20px 44px rgba(2,44,34,.40); }
+.modal-close { position: absolute; top: 10px; right: 12px; min-height: 38px;
+  background: var(--brand-100); color: var(--brand-800);
+  font-size: 20px; line-height: 1; padding: 0 12px; box-shadow: none; }
+[hidden] { display: none !important; }
+
+/* ---------- Tablet: finance stacks evenly ---------- */
+@media (max-width: 860px) {
+  .finance-cards { grid-template-columns: 1fr; }
+  .quick-columns { grid-template-columns: 1fr; }
+}
+/* ---------- Mobile: same spacing, two equal tiles per row ---------- */
+@media (max-width: 760px) {
+  .container { padding: var(--space-4) var(--space-3) 40px; }
+  .topbar { padding: var(--space-3); }
+  .topbar .brand { font-size: 16px; }
+  .lang-switch label { font-size: 0; gap: 0; }
+  .lang-switch select { width: 148px; min-width: 148px; font-size: 14px; }
+  .card { padding: var(--space-4); margin-bottom: var(--space-3); }
+  .count-tiles { grid-template-columns: repeat(2, 1fr); }
+  .stat { padding: var(--space-3); }
+  .finance-card { padding: var(--space-4); }
+  .finance-card strong { font-size: 24px; }
+  .month-nav a { padding: 0 12px; font-size: 14px; }
+  table { display: block; overflow-x: auto; font-size: 14px; }
+  th, td { padding: 8px 10px; }
+  .welcome { padding: var(--space-4) var(--space-3); border-radius: 16px; }
+  /* Gentler, slower background motion on phones. */
+  .welcome::before { animation-duration: 26s; }
+  .welcome-card { padding: 14px 12px 12px; border-radius: 20px; }
+  .modal-card { padding: var(--space-4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important; scroll-behavior: auto !important;
+  }
+  .welcome-card button:hover, .welcome-card button:active,
+  .demo-link a:hover, .demo-link a:active,
+  .welcome-card input:focus, .welcome-card select:focus { transform: none; }
+}
+/* ---------- Phone Remind All queue ---------- */
+.remind-all-row { margin: 0 0 var(--space-4); }
+.remind-all-button {
+  width: 100%; min-height: 58px; margin: 0; font-size: 19px;
+  border-radius: var(--radius);
+}
+.remind-queue-card h2 { font-size: 26px; margin-bottom: var(--space-2); }
+.queue-progress-label { font-size: 18px; margin-bottom: var(--space-2); }
+.queue-progress {
+  height: 12px; overflow: hidden; border-radius: 999px;
+  background: var(--brand-100); margin-bottom: var(--space-4);
+}
+.queue-progress span {
+  display: block; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--brand-700), var(--brand-500));
+}
+.queue-details {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2);
+}
+.queue-details span {
+  background: var(--brand-50); border: 1px solid var(--brand-200);
+  border-radius: var(--radius-sm); padding: var(--space-3);
+}
+.queue-message { white-space: pre-line; }
+.queue-actions, .queue-nav-actions {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-2); margin-top: var(--space-3);
+}
+.queue-actions > *, .queue-nav-actions > * { margin: 0; }
+.queue-actions button, .queue-actions .button,
+.queue-nav-actions button { width: 100%; min-height: 52px; margin: 0; }
+.queue-main-button { font-size: 17px; }
+.queue-list { list-style: none; padding: 0; }
+.queue-item {
+  display: grid; grid-template-columns: 1fr auto auto; align-items: center;
+  gap: var(--space-3); padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--brand-100);
+}
+.queue-item:last-child { border-bottom: 0; }
+.queue-current { background: var(--brand-50); border-radius: var(--radius-sm); padding-inline: var(--space-2); }
+.queue-complete { text-align: center; }
+@media (max-width: 640px) {
+  .queue-details { grid-template-columns: 1fr; }
+  .queue-actions, .queue-nav-actions { grid-template-columns: 1fr; }
+  .queue-item { grid-template-columns: 1fr auto; }
+  .queue-item .status { grid-column: 1 / -1; justify-self: start; }
+}
+
+a.button.disabled, a.button[aria-disabled="true"] {
+  opacity: .45; pointer-events: none; cursor: not-allowed;
+}
+.request-documents { margin-bottom: 6px; }
+
+/* ---------- Search Everything ---------- */
+.global-search {
+  grid-column: 1 / -1; display: flex; gap: var(--space-2);
+  align-items: stretch; margin: 0;
+}
+.global-search input {
+  flex: 1; min-width: 0; min-height: 44px; margin: 0;
+  border-radius: 999px; border: 2px solid rgba(255, 255, 255, .65);
+}
+.global-search button {
+  margin: 0; min-height: 44px; border-radius: 999px;
+  background: #fff; color: var(--brand-700); box-shadow: none;
+}
+.search-card label { margin-bottom: var(--space-2); }
+.search-card input[type="search"] { font-size: 18px; min-height: 54px; }
+.recent-search-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.recent-search-chip {
+  margin: 0; border-radius: 999px; background: var(--brand-50);
+  color: var(--brand-700); border: 1px solid var(--brand-300);
+  box-shadow: none;
+}
+.search-group { padding-bottom: var(--space-3); }
+.search-result-list { list-style: none; margin: 0; padding: 0; }
+.search-result-list li { margin: 0; }
+.search-result {
+  display: grid; grid-template-columns: 44px 1fr auto; gap: var(--space-3);
+  align-items: center; min-height: 58px; padding: var(--space-2);
+  border-bottom: 1px solid var(--brand-100); text-decoration: none;
+  color: var(--ink); border-radius: var(--radius-sm);
+}
+.search-result:hover { background: var(--brand-50); }
+.search-result-icon {
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border-radius: 14px; font-size: 22px;
+  background: linear-gradient(145deg, var(--brand-100), var(--brand-200));
+}
+.search-result-text { display: grid; gap: 1px; min-width: 0; }
+.search-result-text strong { color: var(--brand-950); overflow-wrap: anywhere; }
+.search-result-text small { color: var(--muted); overflow-wrap: anywhere; }
+.search-open { color: var(--brand-600); font-weight: 800; white-space: nowrap; }
+/* Keep anchored cards clear of the sticky top bar after a search tap. */
+[id^="tenant-"], [id^="staff-"], [id^="vacate-"], [id^="room-"],
+[id^="payment-"] { scroll-margin-top: 190px; }
+@media (max-width: 640px) {
+  .search-result { grid-template-columns: 40px 1fr; }
+  .search-open { display: none; }
+  .global-search button { padding: 0 14px; }
+}
+
+/* ---------- Sliding simple dashboard (reference alignment) ----------
+   Finance cards slide sideways instead of sitting all together:
+   on a phone one card shows fully and the next peeks in, inviting
+   a swipe. Header/nav are small compact pills. Emerald Mint, simple. */
+.topbar {
+  padding: 10px 12px; row-gap: 8px; column-gap: 10px;
+  background: linear-gradient(100deg, var(--brand-950), var(--brand-700));
+}
+.topbar .brand { font-size: 15px; line-height: 1.25; }
+.topbar .brand small { font-size: 12px; }
+.topbar-actions { display: flex; align-items: center; gap: 6px; }
+.topbar .lang-switch select {
+  width: 118px; min-width: 118px; min-height: 34px;
+  padding: 0 26px 0 10px; font-size: 13.5px; border-width: 1px;
+}
+.logout-pill {
+  min-height: 34px; padding: 0 12px; border-radius: 999px;
+  display: inline-flex; align-items: center; white-space: nowrap;
+  color: #fff; text-decoration: none; font-size: 13.5px; font-weight: 700;
+  background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.4);
+}
+.global-search input { min-height: 38px; font-size: 14.5px; border-width: 1px; }
+.global-search button { min-height: 38px; padding: 0 14px; font-size: 14px; }
+.topbar nav { gap: 6px; scroll-snap-type: x proximity; }
+.topbar nav a {
+  min-height: 34px; padding: 0 12px; font-size: 13.5px; font-weight: 600;
+  scroll-snap-align: start;
+}
+.container { padding-top: 14px; }
+h1 { font-size: 22px; margin-bottom: 8px; }
+.month-nav { margin-bottom: 12px; }
+.month-nav a { min-height: 34px; padding: 0 12px; font-size: 13.5px; }
+.card { padding: 16px; border-radius: 18px; }
+.card::before { display: none; }
+.section-heading {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 10px; margin: 0 2px 10px;
+}
+.section-heading h2 { margin: 0; color: var(--brand-950); font-size: 19px; }
+.swipe-hint { color: var(--muted); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.finance-overview { margin: 0 0 14px; background: none; border: 0; }
+.finance-cards {
+  display: flex; gap: 10px; align-items: stretch;
+  overflow-x: auto; scroll-snap-type: x mandatory;
+  padding: 2px 2px 10px; margin: 0 -2px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.finance-cards::-webkit-scrollbar { display: none; }
+.finance-card {
+  position: relative; flex: 0 0 min(76%, 300px); scroll-snap-align: start;
+  background: #fff; border: 1px solid var(--brand-200); border-radius: 16px;
+  padding: 14px; box-shadow: 0 2px 10px rgba(4,47,36,.07);
+  display: grid; gap: 3px; align-content: start;
+}
+.finance-card .finance-icon {
+  position: absolute; top: 12px; right: 12px;
+  width: 34px; height: 34px; margin: 0; font-size: 17px; border-radius: 10px;
+}
+.finance-card > span:not(.finance-icon) {
+  font-size: 14.5px; font-weight: 600; color: var(--ink);
+  padding-right: 40px; min-height: 42px;
+}
+.finance-card strong { font-size: 23px; }
+.finance-card small { font-size: 12.5px; }
+.finance-card.saving { background: #fff; color: var(--brand-950); border-color: var(--brand-200); box-shadow: 0 2px 10px rgba(4,47,36,.07); }
+.finance-card.saving strong { color: var(--brand-700); }
+.finance-card.saving.negative strong { color: var(--due); }
+.finance-card.saving small { color: var(--muted); }
+.finance-card.saving .finance-icon.saving-icon {
+  width: 34px; height: 34px; font-size: 18px;
+  background: var(--brand-600); border: 0;
+}
+.occupancy-card h2 { text-align: center; color: var(--brand-950); font-size: 18px; }
+.occupancy-list {
+  background: var(--brand-50); border: 1px solid var(--brand-100);
+  border-radius: 14px; padding: 4px 14px;
+}
+.occupancy-row {
+  display: grid; grid-template-columns: 1fr auto; gap: 2px 10px;
+  align-items: center; padding: 11px 0; text-decoration: none; color: var(--ink);
+  border-bottom: 1px solid var(--brand-100);
+}
+.occupancy-row:last-child { border-bottom: 0; }
+.occupancy-main { display: grid; gap: 1px; min-width: 0; }
+.occupancy-main strong { font-size: 15.5px; color: var(--brand-950); }
+.occupancy-main small { color: var(--muted); font-size: 13px; }
+.occupancy-pct { font-weight: 800; color: var(--brand-950); font-size: 15px; }
+.occupancy-bar {
+  grid-column: 1 / -1; height: 8px; border-radius: 999px;
+  background: var(--brand-100); overflow: hidden; margin-top: 5px;
+}
+.occupancy-bar > span {
+  display: block; height: 100%; border-radius: inherit;
+  background: var(--brand-950);
+}
+@media (max-width: 760px) {
+  .topbar .lang-switch select { width: 104px; min-width: 104px; font-size: 13px; }
+  .logout-pill { padding: 0 10px; font-size: 13px; }
+  .count-tiles {
+    display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding: 2px 2px 10px; margin: 0 -2px 6px; scrollbar-width: none;
+  }
+  .count-tiles::-webkit-scrollbar { display: none; }
+  .count-tiles .stat { flex: 0 0 42%; scroll-snap-align: start; padding: 12px; }
+  .tile-icon { width: 38px; height: 38px; font-size: 19px; border-radius: 11px; }
+  .stat strong { font-size: 19px; }
+  [id^="tenant-"], [id^="staff-"], [id^="vacate-"], [id^="room-"],
+  [id^="payment-"] { scroll-margin-top: 150px; }
+}
+@media (min-width: 761px) {
+  .finance-card { flex-basis: calc((100% - 20px) / 3); }
+}
+
+/* ---------- Compact aligned dashboard ----------
+   One small grid everywhere: 10px gaps, 12px card padding,
+   equal-height sliding cards/tiles, small headings and fonts. */
+.container { max-width: 980px; padding: 12px 12px 36px; }
+h1 { font-size: 19px; margin: 0 2px 8px; }
+h2 { font-size: 16px; margin-bottom: 8px; }
+h3 { font-size: 14.5px; margin-bottom: 6px; }
+.card { padding: 12px; margin-bottom: 10px; border-radius: 14px; }
+.month-nav {
+  gap: 6px; margin-bottom: 10px; padding: 4px;
+  background: #fff; border: 1px solid var(--brand-200); border-radius: 999px;
+}
+.month-nav a { min-height: 30px; padding: 0 10px; font-size: 12.5px; border: 0; background: var(--brand-50); }
+.month-nav .month-label { font-size: 14px; }
+.section-heading { margin-bottom: 7px; }
+.section-heading h2 { font-size: 16.5px; }
+.swipe-hint { font-size: 12px; }
+.finance-overview { margin-bottom: 10px; }
+.finance-cards { gap: 8px; padding-bottom: 6px; }
+.finance-card { flex-basis: min(68%, 260px); padding: 11px 12px; border-radius: 14px; }
+.finance-card .finance-icon, .finance-card.saving .finance-icon.saving-icon {
+  width: 28px; height: 28px; font-size: 14px; top: 10px; right: 10px; border-radius: 8px;
+}
+.finance-card > span:not(.finance-icon) { font-size: 13px; min-height: 32px; padding-right: 32px; }
+.finance-card strong { font-size: 20px; }
+.finance-card small { font-size: 11.5px; line-height: 1.35; }
+.occupancy-card h2 { font-size: 15.5px; }
+.occupancy-list { padding: 2px 11px; border-radius: 12px; }
+.occupancy-row { padding: 8px 0; }
+.occupancy-main strong { font-size: 14px; }
+.occupancy-main small { font-size: 12px; }
+.occupancy-pct { font-size: 13.5px; }
+.occupancy-bar { height: 6px; margin-top: 4px; }
+.stats { gap: 8px; margin-bottom: 10px; }
+.stat { padding: 10px; border-radius: 14px; }
+.stat span { font-size: 12.5px; }
+.stat strong { font-size: 17px; }
+.stat small { font-size: 12px; }
+.tile-icon { width: 30px; height: 30px; font-size: 15px; border-radius: 9px; margin-bottom: 5px; }
+.remind-all-row { margin-bottom: 10px; }
+.remind-all-button { min-height: 44px; font-size: 15.5px; border-radius: 14px; }
+.quick-columns { gap: 8px; }
+.quick-column { padding: 10px; border-width: 1px; border-radius: 12px; }
+.quick-column h3 { font-size: 14px; }
+.quick-column li { padding: 6px 0; font-size: 13.5px; gap: 6px; }
+.quick-column .button { min-height: 32px; padding: 0 10px; font-size: 12.5px; margin: 0; }
+.status, .badge-available, .badge-full, .badge-vacating { font-size: 11.5px; padding: 2px 8px; }
+.room-card h3 { font-size: 15.5px; }
+.room-card p, .availability-card p, .upcoming-vacates li { font-size: 13.5px; }
+table { font-size: 13px; margin: 8px 0; }
+th, td { padding: 7px 8px; }
+td button, td .button { min-height: 32px; font-size: 12.5px; padding: 0 9px; }
+@media (max-width: 760px) {
+  .container { padding: 10px 10px 32px; }
+  .count-tiles { gap: 8px; padding-bottom: 6px; margin-bottom: 4px; }
+  .count-tiles .stat { flex-basis: 31%; padding: 9px; }
+  .finance-card { flex-basis: 68%; }
+}
+@media (min-width: 761px) {
+  .finance-card { flex-basis: calc((100% - 16px) / 3); }
+}
+
+/* ---------- Global compact scale-down ----------
+   Everything was looking very big/clumsy, so the whole app is scaled
+   down together: 13-14px base on phones, smaller headings, tighter
+   card/button/input/tile/bed-card padding and heights, smaller icons,
+   one tight-but-comfortable aligned spacing rhythm. Main buttons and
+   inputs keep a usable ~40px tap target. */
+:root {
+  --space-3: 10px;
+  --space-4: 12px;
+  --space-5: 14px;
+  --radius: 13px;
+  --radius-sm: 10px;
+  --control-height: 40px;
+  --shadow: 0 2px 8px rgba(4, 47, 36, .07);
+  --shadow-lift: 0 5px 14px rgba(4, 47, 36, .12);
+}
+body { font-size: 14px; line-height: 1.42; }
+.container { max-width: 940px; padding: 10px 10px 30px; }
+h1 { font-size: 17.5px; line-height: 1.25; margin: 0 2px 7px; }
+h2 { font-size: 15px; line-height: 1.3; margin: 0 0 7px; }
+h3 { font-size: 13.5px; line-height: 1.32; margin: 0 0 5px; }
+p { margin: 0 0 7px; }
+ul { margin: 0 0 7px; padding-left: 16px; }
+small { font-size: 12px; }
+.card { padding: 10px 11px; margin: 0 0 9px; border-radius: 13px; }
+.flash, .note, .advance-warning { padding: 8px 10px; margin-bottom: 9px; border-left-width: 4px; }
+label { font-size: 13px; margin: 0 0 8px; }
+input, select, textarea {
+  min-height: 40px; padding: 7px 10px; margin-top: 4px;
+  border-width: 1.5px; border-radius: 10px; font-size: 14px;
+}
+textarea { min-height: 64px; }
+button, .button {
+  min-height: 40px; padding: 0 12px; font-size: 13.5px;
+  border-radius: 10px; margin: 2px 3px 2px 0; gap: 5px;
+}
+button.primary { font-size: 14px; min-height: 42px; }
+label.check { min-height: 40px; gap: 8px; }
+label.check input { width: 18px; height: 18px; }
+details { margin: 6px 0; }
+table { font-size: 12.5px; margin: 7px 0; border-radius: 10px; }
+th { padding: 6px 8px; font-size: 12px; }
+td { padding: 6px 8px; }
+td button, td .button { min-height: 36px; font-size: 12.5px; padding: 0 9px; }
+form.inline input { width: 112px; min-height: 38px; }
+
+/* Header / nav / month: small, one aligned rhythm */
+.topbar { padding: 8px 10px; row-gap: 7px; column-gap: 8px; }
+.topbar .brand { font-size: 14px; line-height: 1.22; }
+.topbar .brand small { font-size: 11.5px; }
+.topbar .lang-switch select, .lang-switch select {
+  width: 108px; min-width: 108px; min-height: 36px;
+  padding: 0 24px 0 9px; font-size: 12.5px;
+}
+.logout-pill { min-height: 36px; padding: 0 10px; font-size: 12.5px; }
+.global-search { gap: 6px; }
+.global-search input { min-height: 36px; font-size: 13.5px; padding: 6px 12px; }
+.global-search button { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.topbar nav { gap: 5px; }
+.topbar nav a { min-height: 36px; padding: 0 11px; font-size: 12.5px; }
+.badge { padding: 1px 8px; font-size: 11px; }
+.month-nav { gap: 5px; margin-bottom: 9px; padding: 3px; }
+.month-nav a { min-height: 32px; padding: 0 10px; font-size: 12px; }
+.month-nav .month-label { font-size: 13.5px; }
+[id^="tenant-"], [id^="staff-"], [id^="vacate-"], [id^="room-"],
+[id^="payment-"] { scroll-margin-top: 132px; }
+
+/* Dashboard: finance / tiles / quick view / occupancy */
+.section-heading { margin: 0 2px 6px; gap: 8px; }
+.section-heading h2 { font-size: 15px; }
+.swipe-hint { font-size: 11.5px; }
+.finance-overview { margin-bottom: 9px; }
+.finance-cards { gap: 7px; padding-bottom: 5px; }
+.finance-card { flex-basis: min(62%, 238px); padding: 9px 10px; border-radius: 12px; gap: 2px; }
+.finance-card .finance-icon, .finance-card.saving .finance-icon.saving-icon {
+  width: 25px; height: 25px; font-size: 13px; top: 8px; right: 8px; border-radius: 7px;
+}
+.finance-card > span:not(.finance-icon) { font-size: 12.5px; min-height: 29px; padding-right: 29px; }
+.finance-card strong { font-size: 18px; line-height: 1.22; }
+.finance-card small { font-size: 11px; line-height: 1.32; }
+.occupancy-card h2 { font-size: 14.5px; }
+.occupancy-list { padding: 1px 10px; border-radius: 11px; }
+.occupancy-row { padding: 7px 0; gap: 1px 8px; }
+.occupancy-main strong { font-size: 13.5px; }
+.occupancy-main small { font-size: 11.5px; }
+.occupancy-pct { font-size: 13px; }
+.occupancy-bar { height: 5px; margin-top: 3px; }
+.stats { gap: 7px; margin-bottom: 9px; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+.stat { padding: 8px 9px; border-radius: 12px; gap: 1px; }
+.stat span { font-size: 11.5px; }
+.stat strong { font-size: 16px; line-height: 1.22; }
+.stat small { font-size: 11.5px; }
+.tile-icon { width: 26px; height: 26px; font-size: 13px; border-radius: 8px; margin-bottom: 4px; }
+.remind-all-row { margin-bottom: 9px; }
+.remind-all-button { min-height: 42px; font-size: 14.5px; border-radius: 12px; }
+.quick-columns { gap: 7px; grid-template-columns: repeat(2, 1fr); }
+.quick-column { padding: 8px 9px; border-radius: 11px; }
+.quick-column h3 { font-size: 13px; }
+.quick-column li { padding: 5px 0; font-size: 12.5px; gap: 5px; }
+.quick-column .button { min-height: 34px; padding: 0 9px; font-size: 12px; }
+.status, .badge-available, .badge-full, .badge-vacating { font-size: 11px; padding: 2px 7px; }
+.room-card h3 { font-size: 14.5px; }
+.room-card p, .availability-card p, .upcoming-vacates li { font-size: 12.5px; }
+.upcoming-vacates li { margin-bottom: 5px; line-height: 1.45; }
+
+/* Rooms / beds / tenants / staff / documents: especially compact */
+.tenant-grid {
+  gap: 7px; margin-bottom: 9px;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+}
+.tenant-card { padding: 9px 10px; }
+.tenant-card h3 { font-size: 14px; margin: 5px 0 3px; }
+.tenant-card p { font-size: 12.5px; line-height: 1.42; margin-bottom: 6px; }
+.tenant-photo, .tenant-avatar { width: 40px; height: 40px; }
+.tenant-photo { border-width: 2px; }
+.tenant-avatar { font-size: 17px; }
+.empty-bed-card { border-width: 1.5px; }
+.document-fields { padding: 9px 10px; margin-bottom: 8px; border-radius: 12px; }
+.document-row { gap: 5px; margin-bottom: 8px; }
+.document-list li { margin-bottom: 5px; }
+.staff-card .advance-form { padding: 9px 10px; margin-top: 8px; border-radius: 12px; }
+.modal-backdrop { padding: 10px; }
+.modal-card { padding: 13px; max-width: 540px; border-radius: 15px; }
+.modal-close { min-height: 36px; font-size: 17px; padding: 0 10px; top: 8px; right: 8px; }
+
+/* Queue / search / welcome: same compact scale */
+.remind-queue-card h2 { font-size: 19px; }
+.queue-progress-label { font-size: 14.5px; }
+.queue-progress { height: 8px; margin-bottom: 10px; }
+.queue-details span { padding: 8px; }
+.queue-actions, .queue-nav-actions { gap: 7px; margin-top: 9px; }
+.queue-actions button, .queue-actions .button,
+.queue-nav-actions button { min-height: 44px; }
+.queue-main-button { font-size: 14.5px; }
+.queue-item { gap: 8px; padding: 8px 0; }
+.search-card input[type="search"] { font-size: 15px; min-height: 44px; }
+.search-result { grid-template-columns: 36px 1fr auto; gap: 8px; min-height: 48px; padding: 6px; }
+.search-result-icon { width: 36px; height: 36px; border-radius: 10px; font-size: 17px; }
+.welcome { min-height: 62vh; padding: 10px 8px; border-radius: 16px; }
+.welcome-card { max-width: 320px; padding: 12px 12px 10px; border-radius: 17px; }
+.welcome-emoji { font-size: 16px; margin: 15px 0 4px; }
+.welcome-emoji span { width: 31px; height: 31px; border-radius: 10px; }
+.welcome-card h1 { font-size: 20px; margin-bottom: 8px; }
+.tabs { margin-bottom: 8px; }
+.tabs button { min-height: 34px; font-size: 13px; }
+.auth-form label { font-size: 12.5px; margin-bottom: 6px; }
+.auth-form input { min-height: 38px; padding: 6px 10px; font-size: 13.5px; }
+.auth-form small { font-size: 11.5px; }
+.welcome-card button.primary { min-height: 42px; font-size: 14px; }
+.demo-link { font-size: 12.5px; margin-top: 7px; }
+.demo-link a { min-height: 34px; }
+
+@media (max-width: 760px) {
+  body { font-size: 13.5px; }
+  .container { padding: 9px 9px 28px; }
+  .topbar { padding: 8px 9px; }
+  .topbar .brand { font-size: 13.5px; }
+  .topbar .lang-switch select, .lang-switch select {
+    width: 98px; min-width: 98px; font-size: 12px;
+  }
+  .card { padding: 9px 10px; margin-bottom: 8px; }
+  .finance-card { flex-basis: 62%; }
+  .count-tiles { gap: 7px; padding-bottom: 5px; margin-bottom: 3px; }
+  .count-tiles .stat { flex-basis: 29.5%; padding: 8px; }
+  .tenant-grid { grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); }
+  .welcome { padding: 10px 8px; }
+  .welcome-card { padding: 12px 11px 10px; }
+  .modal-card { padding: 12px; }
+  [id^="tenant-"], [id^="staff-"], [id^="vacate-"], [id^="room-"],
+  [id^="payment-"] { scroll-margin-top: 126px; }
+}
+@media (min-width: 761px) {
+  .finance-card { flex-basis: calc((100% - 14px) / 3); }
+}
+
+/* ---------- Small friendly sections ----------
+   Rooms/Tenants/Staff/Reminders/Reports/Settings were still looking
+   big-big and clumsy: every section now uses smaller cards, chips,
+   buttons, search and header, short one-line notes, and tenant/staff
+   actions in a small two-column grid. Easy to scroll and understand;
+   main tap targets stay usable. This layer is last on purpose. */
+:root {
+  --space-3: 8px; --space-4: 10px; --space-5: 12px;
+  --radius: 11px; --radius-sm: 9px; --control-height: 36px;
+  --shadow: 0 1px 5px rgba(4, 47, 36, .06);
+  --shadow-lift: 0 3px 10px rgba(4, 47, 36, .10);
+}
+body { font-size: 13.5px; line-height: 1.38; }
+.container { max-width: 920px; padding: 8px 9px 26px; }
+h1 { font-size: 16px; margin: 0 2px 6px; }
+h2 { font-size: 14px; margin: 0 0 6px; }
+h3 { font-size: 13px; margin: 0 0 4px; }
+p { margin: 0 0 6px; }
+small { font-size: 11.5px; }
+.card { padding: 8px 9px; margin: 0 0 7px; border-radius: 11px; }
+.card::before { height: 3px; }
+.flash, .note, .short-note, .advance-warning {
+  padding: 6px 8px; margin: 0 0 7px; border-left-width: 3px;
+  font-size: 12.5px; line-height: 1.35; border-radius: 8px;
+}
+.summary-line { font-size: 12.5px; margin: 0 2px 6px; }
+label { font-size: 12.5px; margin: 0 0 6px; }
+input, select, textarea {
+  min-height: 36px; padding: 5px 8px; margin-top: 3px;
+  border-width: 1.5px; border-radius: 9px; font-size: 13.5px;
+}
+textarea { min-height: 52px; }
+button, .button {
+  min-height: 36px; padding: 0 10px; font-size: 12.5px;
+  border-radius: 9px; margin: 1px 2px 1px 0; gap: 4px;
+  box-shadow: 0 2px 6px rgba(4, 120, 87, .16);
+}
+button.primary { min-height: 38px; font-size: 13.5px; margin-top: 2px; }
+button.danger { border-width: 1.5px; }
+label.check { min-height: 34px; gap: 7px; }
+label.check input { width: 17px; height: 17px; }
+details { margin: 0; }
+summary {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 34px; padding: 0 10px; font-size: 12.5px; text-align: center;
+  background: var(--brand-50); border: 1px solid var(--brand-200);
+  border-radius: 9px; list-style: none;
+}
+summary::-webkit-details-marker { display: none; }
+details[open] > summary { margin-bottom: 6px; background: var(--brand-100); }
+
+/* Header / search / nav / month: one small row rhythm */
+.topbar { padding: 6px 8px; row-gap: 5px; column-gap: 7px; }
+.topbar .brand { font-size: 13px; line-height: 1.2; }
+.topbar .brand small { font-size: 11px; }
+.topbar-actions { gap: 5px; }
+.topbar .lang-switch select, .lang-switch select {
+  width: 94px; min-width: 94px; min-height: 32px;
+  padding: 0 22px 0 8px; font-size: 12px;
+}
+.logout-pill { min-height: 32px; padding: 0 9px; font-size: 12px; }
+.global-search { gap: 5px; }
+.global-search input { min-height: 32px; font-size: 13px; padding: 4px 11px; }
+.global-search button { min-height: 32px; padding: 0 11px; font-size: 12.5px; }
+.topbar nav { gap: 4px; padding-bottom: 1px; }
+.topbar nav a { min-height: 32px; padding: 0 9px; font-size: 12px; }
+.badge { padding: 1px 7px; font-size: 10.5px; }
+.month-nav { gap: 4px; margin-bottom: 7px; padding: 2px; }
+.month-nav a { min-height: 28px; padding: 0 9px; font-size: 11.5px; }
+.month-nav .month-label, .month-nav strong { font-size: 13px; }
+[id^="tenant-"], [id^="staff-"], [id^="vacate-"], [id^="room-"],
+[id^="payment-"] { scroll-margin-top: 112px; }
+
+/* Chips + small action grids everywhere */
+.chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 7px; }
+.chip-row .chip, .recent-search-chip {
+  min-height: 32px; padding: 0 10px; margin: 0;
+  font-size: 12px; border-radius: 999px;
+}
+.action-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px; align-items: start;
+}
+.action-grid > *, .action-grid form, .action-grid details { margin: 0; min-width: 0; }
+.action-grid button, .action-grid .button, .action-grid summary {
+  width: 100%; min-height: 34px; margin: 0; padding: 0 7px;
+  font-size: 12px; line-height: 1.2;
+}
+.action-grid details[open] { grid-column: 1 / -1; }
+.action-grid details[open] > summary { width: auto; }
+.actions-cell { min-width: 168px; }
+
+/* Compact forms: short fields side by side, less scrolling */
+.compact-form > h2, .compact-form > .note, .compact-form > .document-fields,
+.compact-form > button.primary, .compact-form > label.check,
+.compact-form > label[data-whatsapp-field],
+.compact-form > .joining-due-row { grid-column: 1 / -1; }
+@media (min-width: 560px) {
+  .compact-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+}
+@media (max-width: 559px) {
+  .compact-form-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 7px; }
+  .compact-form-2 > label { min-width: 0; }
+}
+.document-fields { padding: 7px 8px; margin-bottom: 7px; border-radius: 10px; }
+.document-row { gap: 4px; margin-bottom: 6px; }
+.document-list li { margin-bottom: 4px; }
+
+/* Tables / room cards / reports: small rows, small emerald amounts */
+table, .compact-table { font-size: 12px; margin: 6px 0; border-radius: 9px; }
+th { padding: 5px 6px; font-size: 11.5px; }
+td { padding: 5px 6px; line-height: 1.35; }
+td button, td .button { min-height: 34px; font-size: 12px; padding: 0 7px; }
+form.inline input { width: 104px; min-height: 34px; }
+.room-link { font-size: 13.5px; }
+.status, .badge-available, .badge-full, .badge-vacating {
+  font-size: 10.5px; padding: 1px 6px; white-space: normal; line-height: 1.3;
+}
+.report-table strong { font-size: 12.5px; color: var(--brand-800); }
+.report-actions .chip { flex: 1 1 auto; }
+
+/* Stats / finance / tiles stay small in every section */
+.stats { gap: 6px; margin-bottom: 7px; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+.stat { padding: 7px 8px; border-radius: 10px; }
+.stat span { font-size: 11px; }
+.stat strong { font-size: 15px; line-height: 1.2; }
+.stat small { font-size: 11px; }
+.tile-icon { width: 24px; height: 24px; font-size: 12px; border-radius: 7px; margin-bottom: 3px; }
+.section-heading { margin-bottom: 5px; }
+.section-heading h2 { font-size: 14px; }
+.finance-cards { gap: 6px; padding-bottom: 4px; }
+.finance-card { flex-basis: min(58%, 220px); padding: 8px 9px; border-radius: 10px; }
+.finance-card strong { font-size: 17px; }
+.finance-card > span:not(.finance-icon) { font-size: 12px; min-height: 26px; }
+.remind-all-button { min-height: 40px; font-size: 14px; border-radius: 11px; }
+.quick-column { padding: 7px 8px; border-radius: 10px; }
+.quick-column li { padding: 4px 0; font-size: 12px; }
+.quick-column .button { min-height: 32px; font-size: 11.5px; }
+
+/* Tenants / staff / beds */
+.tenant-grid { gap: 6px; margin-bottom: 7px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.tenant-card { padding: 8px 9px; }
+.tenant-card h3 { font-size: 13.5px; margin: 4px 0 2px; }
+.tenant-card p { font-size: 12px; line-height: 1.38; margin-bottom: 5px; }
+.tenant-photo, .tenant-avatar { width: 34px; height: 34px; }
+.tenant-avatar { font-size: 15px; }
+.staff-card h2 { font-size: 14px; }
+.staff-card .advance-form { padding: 7px 8px; margin-top: 6px; border-radius: 10px; }
+.staff-actions { margin-top: 6px; }
+
+/* Reminders / queue / search */
+.reminder-card { padding: 8px 9px; }
+.reminder-message, .queue-message {
+  background: var(--brand-50); border: 1px solid var(--brand-100);
+  border-radius: 8px; padding: 6px 8px; margin: 5px 0 6px;
+  font-size: 12.5px; line-height: 1.4;
+}
+.remind-queue-card h2 { font-size: 17px; }
+.queue-progress-label { font-size: 13.5px; }
+.queue-progress { height: 7px; margin-bottom: 8px; }
+.queue-details span { padding: 6px 7px; }
+.queue-actions, .queue-nav-actions { gap: 6px; margin-top: 7px; }
+.queue-actions button, .queue-actions .button,
+.queue-nav-actions button { min-height: 40px; }
+.queue-main-button { font-size: 13.5px; }
+.queue-item { gap: 6px; padding: 6px 0; }
+.search-card input[type="search"] { font-size: 14px; min-height: 38px; }
+.search-result { grid-template-columns: 32px 1fr auto; gap: 7px; min-height: 42px; padding: 5px; }
+.search-result-icon { width: 32px; height: 32px; border-radius: 9px; font-size: 15px; }
+
+/* Settings: compact inputs and one-line info */
+.settings-info h2, .danger-zone h2 { font-size: 13.5px; margin-top: 6px; }
+.settings-info h2:first-child { margin-top: 0; }
+.settings-info p, .danger-zone p { font-size: 12.5px; line-height: 1.4; }
+.settings-info code { font-size: 11px; overflow-wrap: anywhere; }
+.modal-backdrop { padding: 8px; }
+.modal-card { padding: 11px; max-width: 500px; border-radius: 13px; }
+.modal-close { min-height: 32px; font-size: 15px; padding: 0 9px; top: 6px; right: 6px; }
+.welcome-card { max-width: 308px; padding: 11px 11px 9px; }
+
+@media (max-width: 760px) {
+  body { font-size: 13px; }
+  .container { padding: 7px 8px 24px; }
+  .topbar { padding: 6px 8px; }
+  .topbar .brand { font-size: 12.5px; }
+  .topbar .lang-switch select, .lang-switch select {
+    width: 90px; min-width: 90px; font-size: 11.5px;
+  }
+  .card { padding: 8px; margin-bottom: 7px; }
+  .finance-card { flex-basis: 58%; }
+  .count-tiles { gap: 6px; padding-bottom: 4px; margin-bottom: 2px; }
+  .count-tiles .stat { flex-basis: 28.5%; padding: 7px; }
+  .tenant-grid { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
+  .actions-cell { min-width: 152px; }
+  .welcome-card { padding: 11px 10px 9px; }
+  .modal-card { padding: 10px; }
+  [id^="tenant-"], [id^="staff-"], [id^="vacate-"], [id^="room-"],
+  [id^="payment-"] { scroll-margin-top: 106px; }
+}
+@media (min-width: 761px) {
+  .finance-card { flex-basis: calc((100% - 12px) / 3); }
+}
+
+/* Tenant document chosen state: clear tick + file name. */
+.document-status.document-selected { color: #047857; font-weight: 700; }
+.document-status.document-error { color: #b91c1c; font-weight: 700; }
+
+/* Quick View Paid/Unpaid: whole heading is one clear tap target. */
+.quick-view-link {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; min-height: 40px; color: inherit; text-decoration: none;
+}
+.quick-view-link:hover, .quick-view-link:focus-visible {
+  text-decoration: underline;
+}
+.quick-view-list ul { list-style: none; margin: 0; padding: 0; }
+.quick-view-list li {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  padding: 8px 0; border-bottom: 1px dashed var(--brand-200);
+}
+.quick-view-list li:last-child { border-bottom: 0; }
+.quick-view-tenant { display: inline-flex; align-items: baseline; gap: 6px; }
+.quick-view-amount { color: var(--muted); font-size: 12.5px; }
+
+/* Record payment: Paid date + Payment method, equal aligned columns.
+   minmax(0, 1fr) + min-width:0 stops the date/select overlapping
+   on narrow phones; both controls share width, height and baseline. */
+.record-payment { margin: 2px 0; }
+.record-payment > summary { min-height: 34px; }
+.record-payment-form {
+  width: min(340px, 86vw); margin-top: 7px; padding: 10px;
+  background: #fff; border: 1px solid var(--brand-200);
+  border-radius: 12px; box-shadow: var(--shadow);
+}
+.record-payment-form h3 { margin: 0 0 7px; font-size: 14px; }
+.record-payment-form label { margin: 0 0 7px; min-width: 0; }
+.record-payment-form input,
+.record-payment-form select {
+  width: 100%; min-width: 0; max-width: 100%;
+}
+.payment-date-method, .joining-due-row {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px; align-items: start;
+}
+.payment-date-method > label, .joining-due-row > label { min-width: 0; margin: 0 0 7px; }
+.payment-date-method input,
+.payment-date-method select,
+.joining-due-row input {
+  width: 100%; min-width: 0; max-width: 100%; min-height: 38px;
+}

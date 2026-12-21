@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block content %}
+<h1>{{ t('payments_and_receipts') }} ({{ payments|length }})</h1>
+<p class="month-nav">
+  <a class="button" href="{{ url_for('payments', month=previous_month) }}">‹ {{ t('previous_month') }}</a>
+  <span class="month-label">{{ month_label }}</span>
+  <a class="button" href="{{ url_for('payments', month=next_month) }}">{{ t('next_month') }} ›</a>
+</p>
+<p class="chip-row report-actions">
+  <a class="button chip primary-link" download href="{{ url_for('receipts_zip', month=month) }}">⬇ {{ t('download_all_receipts') }} (ZIP)</a>
+  <a class="button chip" download href="{{ url_for('payments_csv', month=month) }}">⬇ {{ t('export_payments_csv') }}</a>
+</p>
+<p class="note short-note">Paid by mistake? <strong>Remove payment</strong> — rent becomes pending again.</p>
+<table class="compact-table report-table"><tr><th>{{ t('date') }}</th><th>{{ t('tenant') }}</th><th>{{ t('room') }}</th><th>{{ t('month') }}</th><th>{{ t('amount_paid') }}</th><th>{{ t('balance_pending') }}</th><th>{{ t('method') }}</th><th>{{ t('receipt_number') }}</th><th>{{ t('email_status') }}</th><th>{{ t('edit_remove') }}</th></tr>
+{% for payment in payments %}
+<tr id="payment-{{ payment.id }}"><td>{{ payment.paid_on }}</td><td>{{ payment.tenant_name }}</td><td>{{ payment.room_name }}</td>
+<td>{{ payment.month }}</td><td><strong>{{ t('amount_paid') }}: Rs {{ "{:,}".format(payment.amount) }}</strong></td><td>{{ t('balance_pending') }}: Rs {{ "{:,}".format(payment.balance) }}</td><td>{{ payment.method }}</td>
+<td><strong>{{ '%03d'|format(payment.receipt_number or 0) }}</strong>
+<br><a href="{{ url_for('receipt_send', payment_id=payment.id) }}">{{ t('receipt_resend') }}</a>
+<br>{% if payment.whatsapp_url %}<a class="button chip" href="{{ payment.whatsapp_url }}" target="_blank" rel="noopener">💬 {{ t('send_receipt_whatsapp') }}</a>{% endif %}
+<br><a download href="{{ url_for('receipt_pdf_download', payment_id=payment.id) }}">⬇ {{ t('download_receipt_pdf') }}</a></td>
+<td>{{ (payment.email_status or 'not sent').replace('_', ' ') }}{% if payment.email_sent_at %}<br><small>{{ payment.email_sent_at }}</small>{% endif %}</td>
+<td class="actions-cell"><div class="action-grid"><form method="post" action="{{ url_for('undo_payment', payment_id=payment.id) }}"
+  data-confirm="Remove this payment of Rs {{ '{:,}'.format(payment.amount) }} from {{ payment.tenant_name }} for {{ payment.month }}? That rent will become pending again.">
+<button type="submit" class="danger">{{ t('remove_payment') }}</button></form></div></td></tr>
+{% else %}<tr><td colspan="10">{{ t('no_payments') }}</td></tr>{% endfor %}
+</table>{% endblock %}

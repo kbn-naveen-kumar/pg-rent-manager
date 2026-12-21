@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% block content %}
+<h1>{{ t('settings') }}</h1>
+<form method="post" class="card compact-form compact-form-2">
+  <label>{{ t('owner_name') }} <input name="owner_name" value="{{ account.owner_name or '' }}" placeholder="e.g. Naveen Kumar"></label>
+  <label>{{ t('pg_name') }} <input name="pg_name" value="{{ account.pg_name }}" required></label>
+  <label>{{ t('due_day') }} <input name="due_day" type="number" min="1" max="28" value="{{ account.due_day }}"></label>
+  <label>{{ t('notice_period_days_setting') }} <input name="notice_period_days" type="number" min="0" max="365" value="{{ account.notice_period_days if account.notice_period_days is not none else 30 }}"></label>
+  <label>{{ t('language') }}
+    <select name="language">
+      {% for code, name in languages.items() %}
+      <option value="{{ code }}"{% if code == lang %} selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select></label>
+  <button class="primary" type="submit">{{ t('save_settings') }}</button>
+</form>
+<section class="card settings-info">
+  <h2>WhatsApp: manual button</h2>
+  <p>{{ t('manual_whatsapp_note') }} No API setup needed.</p>
+  <h2>Email (SMTP): {% if smtp_status.configured %}Configured{% else %}Not configured{% endif %}</h2>
+  {% if smtp_status.configured %}
+  <p>Receipts/reminders email automatically. WhatsApp stays manual.</p>
+  {% else %}
+  <p>Email is <strong>not automatic</strong> yet. Missing: <code>{{ smtp_status.missing|join(', ') }}</code>.</p>
+  <p>Set <code>SMTP_HOST/PORT/USER/PASSWORD/FROM</code> on the server, then restart. Never paste the password here.</p>
+  {% endif %}
+</section>
+<section class="card danger-zone">
+  <h2>Remove data</h2>
+  {% if account.is_demo %}
+  <p>Start the demo fresh.</p>
+  <form method="post" action="{{ url_for('clear_data') }}"
+    data-confirm="Remove all demo data from {{ account.pg_name }} and add fresh demo data?">
+    <button type="submit" class="danger">Remove demo data and reset demo</button></form>
+  {% else %}
+  <p>Removes <strong>all</strong> rooms, tenants and payments. Account stays.</p>
+  <form method="post" action="{{ url_for('clear_data') }}"
+    data-confirm="Remove ALL rooms, tenants and payments from {{ account.pg_name }}? This cannot be undone. Your account will stay, but the PG page will become empty.">
+    <button type="submit" class="danger">Remove all my rooms, tenants and payments</button></form>
+  {% endif %}
+</section>
+{% endblock %}

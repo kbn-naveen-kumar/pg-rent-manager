@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% block content %}
+<h1>🔍 {{ t('search_everything') }}</h1>
+<p class="note short-note">{{ t('search_hint') }}</p>
+
+<form method="get" action="{{ url_for('search') }}" class="card search-card"
+      data-search-form data-search-json="{{ url_for('search_json') }}"
+      data-results-count="{{ t('search_results_count') }}"
+      data-no-results="{{ t('search_no_results') }}"
+      data-no-results-hint="{{ t('search_no_results_hint') }}"
+      data-search-start="{{ t('search_start') }}"
+      data-open-label="{{ t('search_open') }}">
+  <label>{{ t('search_everything') }}
+    <input name="q" type="search" value="{{ query }}" autocomplete="off"
+           placeholder="{{ t('search_placeholder') }}"
+           data-search-input aria-label="{{ t('search_everything') }}">
+  </label>
+  <button class="primary" type="submit">🔍 {{ t('search') }}</button>
+</form>
+
+{% if recent_searches %}
+<section class="card recent-searches" data-recent-searches>
+  <h2>{{ t('recent_searches') }}</h2>
+  <p class="recent-search-list">
+    {% for recent in recent_searches %}
+    <a class="button recent-search-chip" href="{{ url_for('search', q=recent) }}">{{ recent }}</a>
+    {% endfor %}
+  </p>
+  <form method="post" action="{{ url_for('clear_recent_searches') }}">
+    <button type="submit">{{ t('clear_recent_searches') }}</button>
+  </form>
+</section>
+{% endif %}
+
+<section data-search-results aria-live="polite">
+  {% if not query %}
+  <p class="card empty">{{ t('search_start') }}</p>
+  {% elif total == 0 %}
+  <div class="card empty">
+    <h2>{{ t('search_no_results') }}</h2>
+    <p>{{ t('search_no_results_hint') }}</p>
+  </div>
+  {% else %}
+  <h2>{{ t('search_results') }} · {{ t('search_results_count').format(count=total) }}</h2>
+  {% for group in groups if group.count %}
+  <section class="card search-group">
+    <h2>{{ group.icon }} {{ group.label }} ({{ group.count }})</h2>
+    <ul class="search-result-list">
+      {% for result in group.results %}
+      <li>
+        <a class="search-result" href="{{ result.url }}">
+          <span class="search-result-icon" aria-hidden="true">{{ result.icon }}</span>
+          <span class="search-result-text">
+            <strong>{{ result.title }}</strong>
+            <small>{{ result.subtitle }}</small>
+          </span>
+          <span class="search-open">{{ t('search_open') }} ›</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  {% endif %}
+</section>
+{% endblock %}

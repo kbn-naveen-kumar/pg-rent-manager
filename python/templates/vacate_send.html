@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block content %}
+<h1>🚪 {{ t('vacate_notice') }} - {{ result.name }}</h1>
+<p class="note">{{ t('manual_whatsapp_note') }}</p>
+<article class="card">
+  <strong>{{ result.name }}</strong> ({{ result.room_name }}) -
+  {{ t('vacating_on') }} {{ result.vacating_date }} -
+  {{ t('refund_to_tenant') }} Rs {{ "{:,}".format(result.refund) }}
+  <ul>
+  {% for item in result.checklist %}
+    <li><strong>{{ item.channel }}: {{ item.status }}</strong> - {{ item.detail }}
+    {% if item.link %} <a class="button" {% if item.channel == 'WhatsApp' %}target="_blank" rel="noopener" {% endif %}href="{{ item.link }}">{{ item.link_label }}</a>{% endif %}</li>
+  {% endfor %}
+  </ul>
+  <p id="sent-msg">{{ result.message }}</p>
+  <button type="button" onclick="copyMessage('sent-msg')">{{ t('copy_message') }}</button>
+  {% if result.call %}<a class="button" href="{{ result.call }}">{{ t('call') }}</a>{% endif %}
+</article>
+<p><a href="{{ url_for('vacates') }}">{{ t('upcoming_vacates') }}</a></p>
+{% endblock %}

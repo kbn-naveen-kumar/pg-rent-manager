@@ -1,0 +1,139 @@
+{% extends "base.html" %}{% block content %}
+<h1>🧑‍🍳 {{ t('staff') }}</h1>
+<p class="month-nav">
+  <a class="button" href="{{ url_for('staff', month=prev_month) }}">← {{ t('previous_month') }}</a>
+  <strong>{{ month_label }}</strong>
+  <a class="button" href="{{ url_for('staff', month=next_month) }}">{{ t('next_month') }} →</a>
+</p>
+<section class="stats">
+  <div class="stat tile-staff"><span>🧑‍🍳 {{ t('total_staff') }}</span>
+    <strong>{{ staff_count }}</strong></div>
+  <div class="stat tile-finance"><span>💰 {{ t('staff_salary_total') }}</span>
+    <strong>Rs {{ "{:,}".format(salary_total) }}</strong></div>
+  <div class="stat tile-dues"><span>🧾 {{ t('total_taken_this_month') }}</span>
+    <strong>Rs {{ "{:,}".format(taken_total) }}</strong></div>
+  <div class="stat tile-beds"><span>✅ {{ t('total_remaining_staff_salary') }}</span>
+    <strong>Rs {{ "{:,}".format(remaining_total) }}</strong></div>
+</section>
+<p class="note short-note">💡 {{ t('staff_advance_hint') }}</p>
+
+<form method="post" class="card compact-form">
+  <input type="hidden" name="month" value="{{ month }}">
+  <h2>➕ {{ t('add_staff') }}</h2>
+  <label>{{ t('staff_name') }} <input name="name" required></label>
+  <label>{{ t('staff_role') }} <select name="role">
+    {% for role in roles %}<option value="{{ role }}">{{ t('role_' + role) }}</option>{% endfor %}
+  </select></label>
+  <label>{{ t('phone_number') }} <input name="phone" type="tel" data-phone10 inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="9876543210" title="10-digit mobile number" required>
+    <small>{{ t('phone_hint') }}</small></label>
+  <label class="check"><input type="checkbox" name="same_whatsapp_as_phone" value="1" checked data-same-whatsapp>
+    {{ t('same_whatsapp_as_phone') }}</label>
+  <label data-whatsapp-field hidden>{{ t('whatsapp_number') }}
+    <input name="whatsapp_phone" type="tel" data-phone10 inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" title="10-digit mobile number" placeholder="9876543210" disabled>
+    <small>{{ t('whatsapp_different_hint') }}</small></label>
+  <label>{{ t('monthly_salary') }} <input name="monthly_salary" type="number" min="0" value="0"></label>
+  <label>{{ t('joining_date') }} <input name="joining_date" type="date"></label>
+  <button class="primary" type="submit">{{ t('add_staff') }}</button>
+</form>
+
+{% for member in staff %}
+<section class="card staff-card" id="staff-{{ member.id }}">
+  <h2>🧑‍🍳 {{ member.name }} <small>· {{ t('role_' + member.role) }}</small></h2>
+  <p>{{ member.phone or '-' }}
+  {% if member.whatsapp_number %}<br><small>WhatsApp: {{ member.whatsapp_number }}</small>
+  {% else %}<br><small>{{ t('not_on_whatsapp') }}</small>{% endif %}
+  <br><small>{{ t('joining_date') }}: {{ member.joining_date or '-' }}</small></p>
+
+  <section class="stats">
+    <div class="stat tile-finance"><span>💰 {{ t('monthly_salary') }}</span>
+      <strong>Rs {{ "{:,}".format(member.salary_for_month) }}</strong></div>
+    <div class="stat tile-dues"><span>🧾 {{ t('total_taken_this_month') }}</span>
+      <strong>Rs {{ "{:,}".format(member.total_taken) }}</strong></div>
+    <div class="stat tile-beds"><span>✅ {{ t('remaining_salary_to_pay') }}</span>
+      <strong>Rs {{ "{:,}".format(member.remaining_to_pay) }}</strong></div>
+  </section>
+  {% if member.extra_taken %}
+  <p class="note advance-warning">⚠️ {{ t('advance_exceeds_salary') }}
+    {{ t('extra_taken_beyond_salary') }}: Rs {{ "{:,}".format(member.extra_taken) }}.</p>
+  {% endif %}
+
+  {% if member.settlement %}
+  <p class="note">✅ {{ t('salary_settled') }} ({{ month_label }}).
+    {{ t('remaining_paid') }}: Rs {{ "{:,}".format(member.settlement.remaining_paid) }}
+    · {{ member.settlement.settled_on }}</p>
+  <form method="post" action="{{ url_for('undo_staff_salary_settlement', staff_id=member.id) }}"
+    data-confirm="{{ t('undo_salary_settlement') }}: {{ member.name }} ({{ month_label }})?">
+    <input type="hidden" name="month" value="{{ month }}">
+    <button type="submit">{{ t('undo_salary_settlement') }}</button></form>
+  {% else %}
+  <form method="post" class="card advance-form compact-form compact-form-2"
+    action="{{ url_for('add_staff_advance', staff_id=member.id) }}">
+    <input type="hidden" name="month" value="{{ month }}">
+    <h3>💸 {{ t('staff_took_money') }}</h3>
+    <label>{{ t('advance_amount') }}
+      <input name="amount" type="number" min="1" step="1" required placeholder="1000"></label>
+    <label>{{ t('advance_date') }}
+      <input name="taken_on" type="date" value="{{ default_advance_date }}" required></label>
+    <label>{{ t('advance_note') }} <input name="note" placeholder=""></label>
+    <button class="primary" type="submit">💸 {{ t('add_advance') }}</button>
+  </form>
+  <form method="post" action="{{ url_for('settle_staff_salary', staff_id=member.id) }}"
+    data-confirm="{{ t('mark_remaining_salary_paid') }}: {{ member.name }} Rs {{ '{:,}'.format(member.remaining_to_pay) }} ({{ month_label }})?">
+    <input type="hidden" name="month" value="{{ month }}">
+    <button type="submit">✅ {{ t('mark_remaining_salary_paid') }}
+      (Rs {{ "{:,}".format(member.remaining_to_pay) }})</button></form>
+  {% endif %}
+
+  <h3>🧾 {{ t('advance_history') }} — {{ month_label }}</h3>
+  {% if member.advances %}
+  <table class="compact-table staff-table"><tr><th>{{ t('advance_date') }}</th><th>{{ t('advance_amount') }}</th>
+    <th>{{ t('advance_note') }}</th><th>{{ t('edit_remove') }}</th></tr>
+  {% for advance in member.advances %}
+  <tr><td>{{ advance.taken_on }}</td>
+    <td>Rs {{ "{:,}".format(advance.amount) }}</td>
+    <td>{{ advance.note or '-' }}</td>
+    <td class="actions-cell"><div class="action-grid">
+    {% if not member.settlement %}
+    <details><summary>{{ t('edit_advance') }}</summary>
+    <form method="post" action="{{ url_for('edit_staff_advance', staff_id=member.id, advance_id=advance.id) }}">
+      <label>{{ t('advance_amount') }}
+        <input name="amount" type="number" min="1" step="1" value="{{ advance.amount }}" required></label>
+      <label>{{ t('advance_date') }}
+        <input name="taken_on" type="date" value="{{ advance.taken_on }}" required></label>
+      <label>{{ t('advance_note') }} <input name="note" value="{{ advance.note or '' }}"></label>
+      <button type="submit">{{ t('save_advance_changes') }}</button></form></details>
+    <form method="post" action="{{ url_for('delete_staff_advance', staff_id=member.id, advance_id=advance.id) }}"
+      data-confirm="{{ t('remove_advance') }}: {{ member.name }} Rs {{ '{:,}'.format(advance.amount) }} ({{ advance.taken_on }})?">
+      <button type="submit" class="danger">{{ t('remove_advance') }}</button></form>
+    {% endif %}
+    </div></td></tr>
+  {% endfor %}
+  </table>
+  {% else %}<p>{{ t('no_advances_this_month') }}</p>{% endif %}
+
+  <div class="action-grid staff-actions">
+  <details><summary>{{ t('edit_staff') }}</summary>
+  <form method="post" action="{{ url_for('edit_staff', staff_id=member.id) }}">
+  <input type="hidden" name="month" value="{{ month }}">
+  <label>{{ t('staff_name') }} <input name="name" value="{{ member.name }}" required></label>
+  <label>{{ t('staff_role') }} <select name="role">
+    {% for role in roles %}<option value="{{ role }}"{% if role == member.role %} selected{% endif %}>{{ t('role_' + role) }}</option>{% endfor %}
+  </select></label>
+  <label>{{ t('phone_number') }} <input name="phone" type="tel" data-phone10 inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" title="10-digit mobile number" value="{{ member.phone or '' }}" required></label>
+  {% set same_whatsapp = member.phone_on_whatsapp and not member.whatsapp_phone %}
+  <label class="check"><input type="checkbox" name="same_whatsapp_as_phone" value="1" data-same-whatsapp
+    {% if same_whatsapp %}checked{% endif %}> {{ t('same_whatsapp_as_phone') }}</label>
+  <label data-whatsapp-field{% if same_whatsapp %} hidden{% endif %}>{{ t('whatsapp_number') }}
+    <input name="whatsapp_phone" type="tel" data-phone10 inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" title="10-digit mobile number" value="{{ member.whatsapp_phone or '' }}"{% if same_whatsapp %} disabled{% endif %}>
+    <small>{{ t('whatsapp_different_hint') }}</small></label>
+  <label>{{ t('monthly_salary') }} <input name="monthly_salary" type="number" min="0" value="{{ member.monthly_salary }}"></label>
+  <label>{{ t('joining_date') }} <input name="joining_date" type="date" value="{{ member.joining_date or '' }}"></label>
+  <button type="submit">{{ t('save_staff_changes') }}</button></form></details>
+  <form method="post" action="{{ url_for('delete_staff', staff_id=member.id) }}"
+    data-confirm="Remove staff {{ member.name }} ({{ t('role_' + member.role) }})?">
+  <input type="hidden" name="month" value="{{ month }}">
+  <button type="submit" class="danger">{{ t('remove_staff') }}</button></form>
+  </div>
+</section>
+{% else %}<p class="card">{{ t('no_staff') }}</p>{% endfor %}
+{% endblock %}

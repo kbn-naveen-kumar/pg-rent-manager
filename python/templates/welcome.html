@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% block content %}
+<section class="welcome">
+  <div class="welcome-card">
+    <form method="post" action="{{ url_for('set_language') }}" class="lang-switch">
+      <label>{{ t('language') }}
+      <select name="language" aria-label="{{ t('language') }}" onchange="this.form.submit()">
+        {% for code, name in languages.items() %}
+        <option value="{{ code }}"{% if code == lang %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select></label>
+    </form>
+    <div class="welcome-emoji" aria-hidden="true"><span>🏠</span><span>💰</span><span>🔔</span><span>🛏️</span></div>
+    <h1>PG Rent Manager</h1>
+    <div class="tabs">
+      <button type="button" id="tab-signup" class="tab-active" aria-pressed="true"
+              onclick="showForm('signup')">{{ t('create_account') }}</button>
+      <button type="button" id="tab-login" aria-pressed="false"
+              onclick="showForm('login')">{{ t('login') }}</button>
+    </div>
+    <form id="signup-form" class="auth-form" method="post" action="{{ url_for('signup') }}">
+      <label>{{ t('owner_name') }} <input name="owner_name" required placeholder="e.g. Naveen Kumar"></label>
+      <label>{{ t('pg_name') }} <input name="pg_name" required placeholder="e.g. Sunrise PG"></label>
+      <label>{{ t('email_or_phone') }}
+        <input name="identifier" required data-identifier autocomplete="username"
+               placeholder="you@email.com or 9876543210">
+        <small data-identifier-hint>{{ t('email_or_phone') }}, {{ t('phone_hint') }}</small></label>
+      <label>{{ t('password') }}
+        <input name="password" type="password" required minlength="6">
+        <small>{{ t('password_hint') }}</small></label>
+      <button class="primary" type="submit">{{ t('create_account') }}</button>
+    </form>
+    <form id="login-form" class="auth-form" method="post" action="{{ url_for('login') }}" hidden>
+      <label>{{ t('email_or_phone') }}
+        <input name="identifier" required data-identifier autocomplete="username"
+               placeholder="you@email.com or 9876543210">
+        <small data-identifier-hint>{{ t('email_or_phone') }}, {{ t('phone_hint') }}</small></label>
+      <label>{{ t('password') }} <input name="password" type="password" required></label>
+      <button class="primary" type="submit">{{ t('login') }}</button>
+    </form>
+    <p class="demo-link"><a href="{{ url_for('demo') }}">{{ t('explore_demo') }}</a></p>
+  </div>
+</section>
+{% endblock %}

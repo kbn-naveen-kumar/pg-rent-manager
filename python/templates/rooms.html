@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% block content %}
+<h1>{{ t('rooms') }}</h1>
+<p class="note short-note">Wrong room? <strong>Edit</strong> or <strong>Remove</strong> it — removal asks first.</p>
+<form method="post" class="card compact-form compact-form-2">
+  <label>{{ t('room_name') }} <input name="name" required placeholder="Room 101"></label>
+  <label>{{ t('floor') }} <input name="floor" placeholder="1st floor"></label>
+  <label>{{ t('beds_sharing') }} <input name="capacity" type="number" min="1" value="4" required></label>
+  <label>{{ t('rent_per_bed') }} <input name="default_rent" type="number" min="0" value="7000"></label>
+  <button class="primary" type="submit">{{ t('add_room') }}</button>
+</form>
+<p class="summary-line">{{ t('total_beds') }}: <strong>{{ availability.total_beds }}</strong> |
+   {{ t('occupied_beds') }}: <strong>{{ availability.occupied_beds }}</strong> |
+   {{ t('vacant_beds') }}: <strong>{{ availability.vacant_beds }}</strong></p>
+<p class="chip-row">
+  <a class="button chip{% if not available_only %} primary-link{% endif %}" href="{{ url_for('rooms') }}">{{ t('show_all_rooms') }}</a>
+  <a class="button chip{% if available_only %} primary-link{% endif %}" href="{{ url_for('rooms', available=1) }}">{{ t('available_only') }}</a>
+  <a class="button chip" href="{{ url_for('availability') }}">{{ t('view_availability') }}</a>
+</p>
+<table class="compact-table room-table"><tr><th>{{ t('room') }}</th><th>{{ t('floor') }}</th><th>{{ t('beds_filled') }}</th><th>{{ t('status') }}</th><th>{{ t('rent_per_bed') }}</th><th>{{ t('edit_remove') }}</th></tr>
+{% for room in rooms %}
+<tr id="room-{{ room.id }}"><td><a class="room-link" href="{{ url_for('room_detail', room_id=room.id) }}">{{ room.name }}</a><br><small>{{ room.sharing }} {{ t('sharing') }}</small></td><td>{{ room.floor }}</td>
+<td>{{ room.occupied }} / {{ room.capacity }}</td>
+<td>{% if room.is_available %}<span class="badge-available">{{ room.vacant }} {{ t('vacant') }}</span>{% else %}<span class="badge-full">{{ t('full') }}</span>{% endif %}
+{% for notice in room.upcoming_vacates %}<br><span class="badge-vacating">{{ t('bed_available_from') }} {{ notice.bed_available_from }}</span>{% endfor %}</td>
+<td>Rs {{ "{:,}".format(room.default_rent) }}</td>
+<td class="actions-cell"><div class="action-grid">
+<details><summary>{{ t('edit_room') }}</summary>
+<form method="post" action="{{ url_for('edit_room', room_id=room.id) }}">
+<label>{{ t('room_name') }} <input name="name" value="{{ room.name }}" required></label>
+<label>{{ t('floor') }} <input name="floor" value="{{ room.floor or '' }}"></label>
+<label>{{ t('beds_sharing') }} <input name="capacity" type="number" min="1" value="{{ room.capacity }}" required></label>
+<label>{{ t('rent_per_bed') }} <input name="default_rent" type="number" min="0" value="{{ room.default_rent }}"></label>
+<button type="submit">{{ t('save_room_changes') }}</button></form></details>
+<form method="post" action="{{ url_for('delete_room', room_id=room.id) }}"
+  data-confirm="Remove {{ room.name }}?{% if room.occupied %} {{ room.occupied }} tenant(s) still live in this room, so it cannot be removed until they are removed or moved to another room.{% else %} This room will be deleted.{% endif %}">
+<button type="submit" class="danger">{{ t('remove_room') }}</button></form></div></td></tr>
+{% else %}<tr><td colspan="6">{% if available_only %}{{ t('no_beds_available') }}{% else %}{{ t('no_rooms') }}{% endif %}</td></tr>{% endfor %}
+</table>
+{% endblock %}

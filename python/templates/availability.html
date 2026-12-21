@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block content %}
+<h1>{{ t('beds_available') }}</h1>
+<section class="stats">
+  <div class="stat"><span>{{ t('total_beds') }}</span><strong>{{ availability.total_beds }}</strong></div>
+  <div class="stat"><span>{{ t('occupied_beds') }}</span><strong>{{ availability.occupied_beds }}</strong></div>
+  <div class="stat"><span>{{ t('vacant_beds') }}</span><strong>{{ availability.vacant_beds }}</strong></div>
+  <div class="stat"><span>{{ t('rooms_available') }}</span><strong>{{ availability.rooms_available }} / {{ availability.total_rooms }}</strong></div>
+</section>
+<p class="chip-row">
+  <a class="button chip{% if available_only %} primary-link{% endif %}" href="{{ url_for('availability', available=1) }}">{{ t('available_only') }}</a>
+  <a class="button chip{% if not available_only %} primary-link{% endif %}" href="{{ url_for('availability', available=0) }}">{{ t('show_all_rooms') }}</a>
+</p>
+<table class="compact-table room-table"><tr><th>{{ t('room') }}</th><th>{{ t('floor') }}</th><th>{{ t('beds_sharing') }}</th><th>{{ t('beds_filled') }}</th><th>{{ t('vacant_beds') }}</th><th>{{ t('rent_per_bed') }}</th><th>{{ t('status') }}</th></tr>
+{% for room in rooms %}
+<tr><td><a class="room-link" href="{{ url_for('room_detail', room_id=room.id) }}">{{ room.name }}</a></td><td>{{ room.floor }}</td>
+<td>{{ room.sharing }} {{ t('sharing') }}</td>
+<td>{{ room.occupied }} / {{ room.capacity }}</td>
+<td>{{ room.vacant }}</td>
+<td>Rs {{ "{:,}".format(room.default_rent) }}</td>
+<td>{% if room.is_available %}<span class="badge-available">{{ room.vacant }} {{ t('vacant') }}</span>{% else %}<span class="badge-full">{{ t('full') }}</span>{% endif %}
+{% for notice in room.upcoming_vacates %}<br><span class="badge-vacating">{{ notice.tenant_name }}: {{ t('bed_occupied_until') }} {{ notice.vacating_date }} · {{ t('bed_available_from') }} {{ notice.bed_available_from }}</span>{% endfor %}</td></tr>
+{% else %}<tr><td colspan="7">{{ t('no_beds_available') }}</td></tr>{% endfor %}
+</table>
+{% endblock %}

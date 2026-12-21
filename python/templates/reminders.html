@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% block content %}
+<h1>{{ t('reminder_centre') }} - {{ month_label }}</h1>
+<p class="note short-note">{{ t('manual_whatsapp_note') }} {{ t('email_auto_note') }}</p>
+<p class="chip-row">
+<a class="button chip{% if kind == 'first' %} primary-link{% endif %}" href="?kind=first&month={{ month }}">{{ t('first_of_month') }}</a>
+<a class="button chip{% if kind == 'day_before' %} primary-link{% endif %}" href="?kind=day_before&month={{ month }}">{{ t('day_before_due') }}</a>
+<a class="button chip{% if kind == 'overdue' %} primary-link{% endif %}" href="?kind=overdue&month={{ month }}">{{ t('overdue_only') }}</a>
+</p>
+<p class="remind-all-row"><a class="button primary-link remind-all-button"
+  href="{{ url_for('reminder_queue', month=month, kind=kind) }}">🔔 {{ t('remind_all') }} ({{ queue_count }})</a></p>
+{% if rows %}
+<form method="post" action="{{ url_for('send_reminder_all') }}"
+  data-confirm="Prepare WhatsApp reminders for all {{ rows|length }} pending tenant(s)? WhatsApp buttons will be ready to tap one by one.{% if smtp_status.configured %} Email reminders will also be sent automatically to tenants with email.{% endif %}">
+  <input type="hidden" name="month" value="{{ month }}">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <button class="primary" type="submit">{{ t('send_all_pending') }}</button>
+</form>
+{% endif %}
+{% for row in rows %}
+<article class="card reminder-card">
+  <strong>{{ row.name }}</strong> ({{ row.room_name }}) - balance Rs {{ "{:,}".format(row.balance) }}
+  <p class="reminder-message" id="msg-{{ row.id }}">{{ row.message }}</p>
+  <div class="action-grid reminder-actions">
+  {% if row.whatsapp %}
+  <a class="button primary-link" target="_blank" rel="noopener" href="{{ row.whatsapp }}">💬 {{ t('send_reminder_whatsapp') }}</a>
+  {% else %}
+  <p class="note short-note">This tenant is not on WhatsApp — use SMS, call, email or copy.</p>
+  {% if row.sms %}<a class="button" href="{{ row.sms }}">{{ t('send_sms') }}</a>{% endif %}
+  {% if row.call %}<a class="button" href="{{ row.call }}">{{ t('call') }}</a>{% endif %}
+  {% endif %}
+  {% if row.email %}
+    {% if smtp_status.configured %}
+    <form method="post" action="{{ url_for('send_reminder') }}" class="inline">
+      <input type="hidden" name="tenant_id" value="{{ row.id }}">
+      <input type="hidden" name="month" value="{{ month }}">
+      <input type="hidden" name="kind" value="{{ kind }}">
+      <button type="submit">✉️ {{ t('send_by_email') }}</button>
+    </form>
+    {% elif row.email_link %}
+    <a class="button" href="{{ row.email_link }}">✉️ {{ t('send_by_email') }}</a>
+    {% endif %}
+  {% endif %}
+  <button type="button" onclick="copyMessage('msg-{{ row.id }}')">{{ t('copy_message') }}</button>
+  </div>
+</article>
+{% else %}<p class="card">{{ t('no_reminders') }}</p>{% endfor %}
+{% endblock %}

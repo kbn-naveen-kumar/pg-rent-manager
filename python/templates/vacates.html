@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% block content %}
+<h1>🚪 {{ t('upcoming_vacates') }}</h1>
+<p class="note short-note">{{ t('vacate_notice_hint') }}</p>
+{% for notice in upcoming %}
+<section class="card vacate-card" id="vacate-{{ notice.id }}">
+  <h3>{{ notice.tenant_name }} <small>{{ notice.room_name }}</small></h3>
+  {% include "_vacate_actions.html" %}
+</section>
+{% else %}<p class="card">{{ t('no_upcoming_vacates') }}</p>{% endfor %}
+
+{% if completed %}
+<h2>✅ {{ t('complete_vacate') }} / {{ t('deposit_refund') }}</h2>
+{% for notice in completed %}
+<section class="card vacate-card completed" id="vacate-{{ notice.id }}">
+  <h3>{{ notice.tenant_name }} <small>{{ notice.room_name }}</small></h3>
+  <p>{{ t('vacating_date') }}: {{ notice.vacating_date }} |
+     {{ t('bed_available_from') }}: {{ notice.bed_available_from }} |
+     {{ t('notice_period') }}: {{ notice.notice_days }} {{ t('days') }}
+     {% if notice.reason %}<br>{{ t('vacate_reason') }}: {{ notice.reason }}{% endif %}</p>
+  <p>{{ t('deposit_refund') }}: {{ t('deposit') }} Rs {{ "{:,}".format(notice.deposit) }}
+     - {{ t('pending_rent') }} Rs {{ "{:,}".format(notice.pending_rent) }}
+     - {{ t('maintenance_charge') }} Rs {{ "{:,}".format(notice.deductions) }}
+     = {% if notice.refund >= 0 %}<strong>{{ t('refund_to_tenant') }} Rs {{ "{:,}".format(notice.refund) }}</strong>
+       {% else %}<strong class="warning">{{ t('tenant_still_owes') }} Rs {{ "{:,}".format(-notice.refund) }}</strong>{% endif %}
+     {% if notice.deduction_note %}<br><small>{{ notice.deduction_note }}</small>{% endif %}</p>
+  {% if notice.refund > 0 %}
+    {% if notice.refund_paid %}
+    <p><span class="status paid">✅ {{ t('refund_paid') }}</span>
+       {{ notice.refund_paid_on }} · {{ notice.refund_method }}</p>
+    {% else %}
+    <form method="post" action="{{ url_for('mark_refund_paid', notice_id=notice.id) }}" class="inline"
+      data-confirm="Mark deposit refund Rs {{ notice.refund }} paid to {{ notice.tenant_name }}?">
+    <label>{{ t('refund_paid_on') }} <input name="refund_paid_on" type="date" value="{{ today }}"></label>
+    <label>{{ t('refund_method') }} <select name="refund_method">
+      <option>UPI</option><option>Cash</option><option>Bank transfer</option><option>Other</option>
+    </select></label>
+    <button type="submit" class="primary">💸 {{ t('mark_refund_paid') }}</button></form>
+    {% endif %}
+  {% endif %}
+  <form method="post" action="{{ url_for('send_vacate_whatsapp', notice_id=notice.id) }}" class="inline">
+  <button type="submit">💬 {{ t('send_vacate_whatsapp') }}</button></form>
+</section>
+{% endfor %}
+{% endif %}
+
+{% if cancelled %}
+<h2>{{ t('search_cancelled') }} · {{ t('vacate_notice') }}</h2>
+{% for notice in cancelled %}
+<section class="card vacate-card cancelled" id="vacate-{{ notice.id }}">
+  <h3>{{ notice.tenant_name }} <small>{{ notice.room_name }}</small></h3>
+  <p>{{ t('vacating_date') }}: {{ notice.vacating_date }} |
+     {{ t('search_cancelled') }}
+     {% if notice.reason %}<br>{{ t('vacate_reason') }}: {{ notice.reason }}{% endif %}</p>
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

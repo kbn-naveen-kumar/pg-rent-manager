@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block content %}
+<h1>{% if send_all %}Reminders ready - all pending{% else %}Reminder ready{% endif %} - {{ month_label }}</h1>
+<p class="note">{{ t('manual_whatsapp_note') }} {{ t('email_auto_note') }}</p>
+{% for result in results %}
+<article class="card">
+  <strong>{{ result.name }}</strong> ({{ result.room_name }}) - balance Rs {{ "{:,}".format(result.balance) }}
+  <ul>
+  {% for item in result.checklist %}
+    <li><strong>{{ item.channel }}: {{ item.status }}</strong> - {{ item.detail }}
+    {% if item.link %} <a class="button" {% if item.channel == 'WhatsApp' %}target="_blank" rel="noopener" {% endif %}href="{{ item.link }}">{{ item.link_label }}</a>{% endif %}</li>
+  {% endfor %}
+  </ul>
+  <p id="sent-msg-{{ loop.index }}">{{ result.message }}</p>
+  <button type="button" onclick="copyMessage('sent-msg-{{ loop.index }}')">Copy message</button>
+  {% if result.call %}<a class="button" href="{{ result.call }}">Call</a>{% endif %}
+</article>
+{% else %}<p class="card">No pending tenants, so no reminders were prepared.</p>{% endfor %}
+<p><a href="{{ url_for('reminders', month=month, kind=kind) }}">Back to Reminder centre</a></p>
+{% endblock %}

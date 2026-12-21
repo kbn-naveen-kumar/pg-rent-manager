@@ -1,0 +1,30 @@
+{# Record payment: amount, then Paid date + Payment method in two
+   equal aligned columns (minmax(0,1fr) so neither can overlap). #}
+{% macro record_payment_form(row, month, today='') %}
+<details class="record-payment">
+  <summary>{{ t('mark_paid') }}</summary>
+  <form method="post" action="{{ url_for('pay') }}" class="record-payment-form">
+    <input type="hidden" name="tenant_id" value="{{ row.id }}">
+    <input type="hidden" name="month" value="{{ month }}">
+    <h3>{{ t('record_payment') }} — {{ row.name }}</h3>
+    <label>{{ t('amount_received') }}
+      <input name="amount" type="number" min="1" max="{{ row.balance }}"
+             value="{{ row.balance }}" required></label>
+    <div class="payment-date-method">
+      <label>{{ t('paid_date') }}
+        <input name="paid_on" type="date" value="{{ today }}"></label>
+      <label>{{ t('payment_method') }}
+        <select name="method">
+          <option value="Cash">Cash</option>
+          <option value="UPI" selected>UPI</option>
+          <option value="Bank transfer">Bank transfer</option>
+          <option value="Card">Card</option>
+          <option value="Other">Other</option>
+        </select></label>
+    </div>
+    <label>{{ t('payment_reference') }} ({{ t('optional') }})
+      <input name="reference" type="text" autocomplete="off"></label>
+    <button type="submit" class="primary">✓ {{ t('save_payment') }}</button>
+  </form>
+</details>
+{% endmacro %}

@@ -1,0 +1,39 @@
+{# Aadhaar Card + Passport Photo are both mandatory. Callers set
+   aadhaar_required / passport_required: always true in Add tenant;
+   in Edit tenant only for a file not already uploaded, so an owner
+   with both files stored does not have to upload them again.
+   Choosing a file counts immediately: JS shows a tick + file name,
+   and the same file input is submitted with Save/Add tenant. There
+   is no separate Add-document click. Maximum 20 MB each. #}
+<fieldset class="document-fields">
+  <legend>{{ t('aadhaar_card') }} / {{ t('passport_photo') }}{% if aadhaar_required or passport_required %} ({{ t('required') }}){% endif %}</legend>
+  {% if aadhaar_required or passport_required %}
+  <p class="note"><strong>{{ t('documents_required_hint') }}</strong></p>
+  {% else %}
+  <p class="note">{{ t('documents_already_uploaded_hint') }}</p>
+  {% endif %}
+  <p class="note">{{ t('documents_privacy') }}</p>
+  <p>
+    <a class="button request-documents" data-request-documents
+       data-pg-name="{{ account.pg_name if account else '' }}"
+       data-message="{{ t('request_documents_message') }}"
+       target="_blank" rel="noopener" aria-disabled="true">💬 {{ t('request_documents_whatsapp') }}</a>
+    <small data-request-documents-helper>{{ t('request_documents_helper') }}</small>
+  </p>
+  <label>{{ t('upload_aadhaar_card') }}{% if aadhaar_required %} *{% endif %}
+    <input name="aadhaar_card" type="file"{% if aadhaar_required %} required{% endif %}
+           accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+           data-document-input data-document-label="{{ t('aadhaar_card') }}"
+           data-max-bytes="20971520"
+           data-selected-message="{{ t('document_selected') }}"
+           data-too-large-message="{{ t('document_too_large') }}">
+    <small class="document-status" data-document-status aria-live="polite">{{ t('choose_file') }}</small></label>
+  <label>{{ t('upload_passport_photo') }}{% if passport_required %} *{% endif %}
+    <input name="passport_photo" type="file"{% if passport_required %} required{% endif %}
+           accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+           data-document-input data-document-label="{{ t('passport_photo') }}"
+           data-max-bytes="20971520"
+           data-selected-message="{{ t('document_selected') }}"
+           data-too-large-message="{{ t('document_too_large') }}">
+    <small class="document-status" data-document-status aria-live="polite">{{ t('choose_file') }}</small></label>
+</fieldset>

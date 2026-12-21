@@ -1,0 +1,35 @@
+{# One active vacate notice: details, refund preview and actions.
+   Expects `notice` (from vacate_notice_rows) and `today`. #}
+<p><span class="badge-vacating">🚪 {{ t('vacating_on') }} {{ notice.vacating_date }}</span>
+   <span class="badge-available">{{ t('bed_occupied_until') }} {{ notice.vacating_date }} · {{ t('bed_available_from') }} {{ notice.bed_available_from }}</span>
+   {{ t('notice_given_date') }}: {{ notice.notice_given_date }} |
+   {{ t('notice_period') }}: <strong>{{ notice.notice_days }} {{ t('days') }}</strong>
+   {% if notice.days_left > 0 %}({{ notice.days_left }} {{ t('days') }}){% endif %}
+   {% if notice.reason %}<br>{{ t('vacate_reason') }}: {{ notice.reason }}{% endif %}
+   {% if notice.short_notice %}<br><strong class="warning">⚠️ {{ t('notice_period') }}
+     {{ notice.notice_days }} {{ t('days') }} &lt; {{ notice.notice_setting_days }} {{ t('days') }}</strong>{% endif %}
+</p>
+<p>{{ t('deposit_refund') }}: {{ t('deposit') }} Rs {{ "{:,}".format(notice.deposit) }}
+   - {{ t('pending_rent') }} Rs {{ "{:,}".format(notice.pending_rent) }}
+   - {{ t('maintenance_charge') }} Rs {{ "{:,}".format(notice.deductions) }}
+   = {% if notice.refund >= 0 %}<strong>{{ t('refund_to_tenant') }} Rs {{ "{:,}".format(notice.refund) }}</strong>
+     {% else %}<strong class="warning">{{ t('tenant_still_owes') }} Rs {{ "{:,}".format(-notice.refund) }}</strong>{% endif %}
+   {% if notice.deduction_note %}<br><small>{{ notice.deduction_note }}</small>{% endif %}</p>
+<details><summary>{{ t('edit_vacate_notice') }}</summary>
+<form method="post" action="{{ url_for('edit_vacate_notice', notice_id=notice.id) }}">
+<label>{{ t('notice_given_date') }} <input name="notice_given_date" type="date" value="{{ notice.notice_given_date }}" required></label>
+<label>{{ t('vacating_date') }} <input name="vacating_date" type="date" value="{{ notice.vacating_date }}" required></label>
+<label>{{ t('vacate_reason') }} <input name="reason" value="{{ notice.reason or '' }}"></label>
+<label>{{ t('maintenance_charge') }} <input name="deductions" type="number" min="0" value="{{ notice.deductions }}"></label>
+<label>{{ t('maintenance_note') }} <input name="deduction_note" value="{{ notice.deduction_note or '' }}"></label>
+<button type="submit">{{ t('save_vacate_notice') }}</button></form></details>
+<form method="post" action="{{ url_for('complete_vacate', notice_id=notice.id) }}" class="inline"
+  data-confirm="Complete vacate for {{ notice.tenant_name }}? They will leave {{ notice.room_name }}, the bed becomes free, and payment history is kept.">
+<label>{{ t('maintenance_charge') }} <input name="deductions" type="number" min="0" value="{{ notice.deductions }}"></label>
+<label>{{ t('maintenance_note') }} <input name="deduction_note" value="{{ notice.deduction_note or '' }}"></label>
+<button type="submit" class="primary"{% if today <= notice.vacating_date %} disabled title="{{ t('bed_available_from') }}: {{ notice.bed_available_from }}"{% endif %}>✅ {{ t('complete_vacate') }}</button></form>
+<form method="post" action="{{ url_for('send_vacate_whatsapp', notice_id=notice.id) }}" class="inline">
+<button type="submit">💬 {{ t('send_vacate_whatsapp') }}</button></form>
+<form method="post" action="{{ url_for('cancel_vacate_notice', notice_id=notice.id) }}" class="inline"
+  data-confirm="Cancel vacate notice for {{ notice.tenant_name }}? They will continue staying in {{ notice.room_name }}.">
+<button type="submit" class="danger">{{ t('cancel_vacate_notice') }}</button></form>

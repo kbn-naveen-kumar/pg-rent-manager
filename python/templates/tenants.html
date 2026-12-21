@@ -1,0 +1,105 @@
+{% extends "base.html" %}{% block content %}
+<h1>{{ t('tenants') }} - {{ month_label }}</h1>
+<p class="note short-note">Wrong tenant/room? <strong>Edit</strong> or <strong>Remove</strong> — history is kept.</p>
+{% if rooms %}
+<form method="post" enctype="multipart/form-data" class="card compact-form">
+  <label>{{ t('tenant_name') }} <input name="name" required></label>
+  <label>{{ t('phone_number') }} <input name="phone" type="tel" data-phone10 inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" placeholder="9876543210" title="10-digit mobile number">
+    <small>{{ t('phone_hint') }}</small></label>
+  <label class="check"><input type="checkbox" name="same_whatsapp_as_phone" value="1" checked data-same-whatsapp>
+    {{ t('same_whatsapp_as_phone') }}</label>
+  <label data-whatsapp-field hidden>{{ t('whatsapp_number') }}
+    <input name="whatsapp_phone" type="tel" data-phone10 inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" title="10-digit mobile number" placeholder="9876543210" disabled>
+    <small>{{ t('whatsapp_different_hint') }}</small></label>
+  <label>{{ t('tenant_email_optional') }} <input name="email" type="email" placeholder="tenant@email.com"></label>
+  <label>{{ t('room') }} <select name="room_id" data-room-rent-select data-autofill-rent>
+    {% for room in rooms %}<option value="{{ room.id }}" data-rent-per-person="{{ room.default_rent }}"{% if preselected_room and room.id == preselected_room.id %} selected{% endif %}>{{ room.name }} ({{ room.capacity }} {{ t('beds') }})</option>{% endfor %}
+  </select></label>
+  {% if preselected_room %}<p class="note">{{ t('add_tenant_to_this_room') }}: <strong>{{ preselected_room.name }}</strong></p>{% endif %}
+  <label>{{ t('monthly_rent') }} <input name="rent" type="number" min="0" required data-room-rent-input value="{{ preselected_room.default_rent if preselected_room else rooms[0].default_rent }}"></label>
+  <label>{{ t('deposit') }} <input name="deposit" type="number" min="0" value="0"></label>
+  <div class="joining-due-row">
+  <label>{{ t('joining_date') }} <input name="joining_date" type="date"></label>
+  <label>{{ t('personal_due_day') }} ({{ t('optional') }}) <input name="personal_due_day" type="number" min="1" max="28" inputmode="numeric" placeholder="6"></label>
+  </div>
+  {% set aadhaar_required = true %}{% set passport_required = true %}
+  {% include "_document_fields.html" %}
+  <button class="primary" type="submit">{{ t('add_tenant') }}</button>
+</form>
+{% else %}<p class="card">First <a href="{{ url_for('rooms') }}">add a room</a>, then add tenants.</p>{% endif %}
+<table class="compact-table tenant-table"><tr><th>{{ t('tenant') }}</th><th>{{ t('room') }}</th><th>{{ t('contact') }}</th><th>{{ t('rent') }}</th><th>{{ t('balance') }}</th><th>{{ t('status') }}</th><th>{{ t('edit_remove') }}</th></tr>
+{% for row in rows %}
+<tr id="tenant-{{ row.id }}"><td>{{ row.name }}{% if row.vacating_date %}<br><span class="badge-vacating">🚪 {{ t('vacating_on') }} {{ row.vacating_date }} · {{ t('bed_available_from') }} {{ row.bed_available_from }}</span>{% endif %}</td><td>{{ row.room_name }}</td>
+<td>{{ row.phone or '-' }}
+{% if row.whatsapp_number %}<br><small>WhatsApp: {{ row.whatsapp_number }}</small>
+{% else %}<br><small>{{ t('not_on_whatsapp') }}</small>{% endif %}
+{% if row.email %}<br><small>{{ row.email }}</small>{% endif %}
+</td>
+<td>Rs {{ "{:,}".format(row.rent) }}</td><td>Rs {{ "{:,}".format(row.balance) }}</td>
+<td><span class="status {{ row.status }}">{{ t('status_' + row.status) }}</span></td>
+<td class="actions-cell"><div class="action-grid">
+<button type="button" data-open-history="history-{{ row.id }}">{{ t('payment_history') }}</button>
+<details><summary>{{ t('edit_tenant') }}</summary>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('edit_tenant', tenant_id=row.id) }}">
+<label>{{ t('tenant_name') }} <input name="name" value="{{ row.name }}" required></label>
+<label>{{ t('room') }} <select name="room_id" data-room-rent-select>
+  {% for room in rooms %}<option value="{{ room.id }}" data-rent-per-person="{{ room.default_rent }}"{% if room.id == row.room_id %} selected{% endif %}>{{ room.name }} ({{ room.capacity }} {{ t('beds') }})</option>{% endfor %}
+</select></label>
+<label>{{ t('monthly_rent') }} <input name="rent" type="number" min="0" value="{{ row.rent }}" required data-room-rent-input></label>
+<label>{{ t('deposit') }} <input name="deposit" type="number" min="0" value="{{ row.deposit }}"></label>
+<div class="joining-due-row">
+<label>{{ t('joining_date') }} <input name="joining_date" type="date" value="{{ row.joining_date or '' }}"></label>
+<label>{{ t('personal_due_day') }} ({{ t('optional') }}) <input name="personal_due_day" type="number" min="1" max="28" inputmode="numeric" placeholder="6" value="{{ row.personal_due_day or '' }}"></label>
+</div>
+<label>{{ t('phone_number') }} <input name="phone" type="tel" data-phone10 inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" title="10-digit mobile number" value="{{ row.phone or '' }}"></label>
+{% set same_whatsapp = row.phone_on_whatsapp and not row.whatsapp_phone %}
+<label class="check"><input type="checkbox" name="same_whatsapp_as_phone" value="1" data-same-whatsapp
+  {% if same_whatsapp %}checked{% endif %}> {{ t('same_whatsapp_as_phone') }}</label>
+<label data-whatsapp-field{% if same_whatsapp %} hidden{% endif %}>{{ t('whatsapp_number') }}
+  <input name="whatsapp_phone" type="tel" data-phone10 inputmode="numeric" maxlength="10" pattern="[6-9][0-9]{9}" title="10-digit mobile number" value="{{ row.whatsapp_phone or '' }}"{% if same_whatsapp %} disabled{% endif %}>
+  <small>{{ t('whatsapp_different_hint') }}</small></label>
+<label>{{ t('tenant_email_optional') }} <input name="email" type="email" value="{{ row.email or '' }}" placeholder="tenant@email.com"></label>
+{% include "_existing_documents.html" %}
+{% set aadhaar_required = not row.aadhaar_documents %}
+{% set passport_required = not row.passport_documents %}
+{% include "_document_fields.html" %}
+<button type="submit">{{ t('save_tenant_changes') }}</button></form></details>
+{% if row.vacate_notice %}
+<details><summary>🚪 {{ t('vacate_notice') }} - {{ t('vacating_on') }} {{ row.vacate_notice.vacating_date }}</summary>
+{% set notice = row.vacate_notice %}{% include "_vacate_actions.html" %}
+</details>
+{% else %}
+<details><summary>🚪 {{ t('add_vacate_notice') }}</summary>
+<form method="post" action="{{ url_for('add_vacate_notice', tenant_id=row.id) }}">
+<label>{{ t('notice_given_date') }} <input name="notice_given_date" type="date" value="{{ today }}" required></label>
+<label>{{ t('vacating_date') }} <input name="vacating_date" type="date" required></label>
+<label>{{ t('vacate_reason') }} <input name="reason"></label>
+<label>{{ t('maintenance_charge') }} <input name="deductions" type="number" min="0" value="0"></label>
+<label>{{ t('maintenance_note') }} <input name="deduction_note"></label>
+<p class="note">{{ t('vacate_notice_hint') }} {{ t('notice_period') }}: {{ notice_setting_days }} {{ t('days') }}.</p>
+<button type="submit" class="primary">{{ t('add_vacate_notice') }}</button></form></details>
+{% endif %}
+<form method="post" action="{{ url_for('vacate_tenant', tenant_id=row.id) }}"
+  data-confirm="Remove {{ row.name }} from {{ row.room_name }}? Their payment history will be kept, and you can add them back from Removed / vacated tenants below.">
+<button type="submit" class="danger">{{ t('remove_tenant') }}</button></form></div></td></tr>
+{% else %}<tr><td colspan="7">{{ t('no_tenants') }}</td></tr>{% endfor %}
+</table>
+
+{% if removed_rows %}
+<h2>{{ t('removed_tenants') }}</h2>
+<p class="note short-note">Removed by mistake? Tap <strong>Add back</strong>.</p>
+<table class="compact-table tenant-table"><tr><th>{{ t('tenant') }}</th><th>{{ t('room') }}</th><th>{{ t('rent') }}</th><th></th></tr>
+{% for row in removed_rows %}
+<tr id="tenant-{{ row.id }}"><td>{{ row.name }}</td><td>{{ row.room_name }}</td>
+<td>Rs {{ "{:,}".format(row.rent) }}</td>
+<td class="actions-cell"><div class="action-grid">
+<button type="button" data-open-history="history-{{ row.id }}">{{ t('payment_history') }}</button>
+<form method="post" action="{{ url_for('restore_tenant', tenant_id=row.id) }}"
+  data-confirm="Add {{ row.name }} back to {{ row.room_name }}?">
+<button type="submit">{{ t('add_back') }}</button></form></div></td></tr>
+{% endfor %}
+</table>
+{% endif %}
+{% for row in rows %}{% include "_history_modal.html" %}{% endfor %}
+{% for row in removed_rows %}{% include "_history_modal.html" %}{% endfor %}
+{% endblock %}

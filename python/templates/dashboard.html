@@ -1,0 +1,174 @@
+{% extends "base.html" %}{% from "_record_payment_form.html" import record_payment_form with context %}{% block content %}
+<h1>{{ t('dashboard') }} - {{ month_label }}</h1>
+<p class="month-nav"><a href="?month={{ prev_month }}">&larr; {{ t('previous_month') }}</a>
+   <span class="month-label">{{ month_label }}</span>
+   <a href="?month={{ next_month }}">{{ t('next_month') }} &rarr;</a></p>
+{% if totals.tenants == 0 %}
+<section class="card empty">
+  <h2>{{ t('welcome_empty') }}</h2>
+  <p>{{ t('step1') }} <a href="{{ url_for('rooms') }}">{{ t('add_first_room') }}</a></p>
+  <p>{{ t('step2') }} <a href="{{ url_for('tenants') }}">{{ t('add_tenants') }}</a></p>
+  <p>{{ t('step3') }} {{ t('step3_text') }}</p>
+</section>
+{% endif %}
+{# Finance Overview: collection, due and saving for the month. #}
+<section class="finance-overview">
+  <div class="section-heading"><h2>{{ t('finance_overview') }}</h2><span class="swipe-hint">{{ t('swipe_hint') }}</span></div>
+  <div class="finance-cards">
+    <div class="finance-card collection">
+      <span class="finance-icon">✅</span>
+      <span>{{ t('total_collection') }}</span>
+      <strong>Rs {{ "{:,}".format(totals.collected) }}</strong>
+      <small>{{ t('expected') }}: Rs {{ "{:,}".format(totals.expected) }}</small>
+    </div>
+    <div class="finance-card due">
+      <span class="finance-icon">⏰</span>
+      <span>{{ t('amount_due') }}</span>
+      <strong>Rs {{ "{:,}".format(totals.pending) }}</strong>
+      <small>{{ t('overdue') }}: {{ totals.overdue_count }}</small>
+    </div>
+    <div class="finance-card saving{% if totals.total_saving < 0 %} negative{% endif %}">
+      <span class="finance-icon saving-icon" aria-hidden="true">₹</span>
+      <span>{{ t('this_month_total_saving') }}</span>
+      <strong>Rs {{ "{:,}".format(totals.total_saving) }}</strong>
+      <small>{{ t('total_collection') }} Rs {{ "{:,}".format(totals.collected) }}
+        - {{ t('staff_salary_paid') }} Rs {{ "{:,}".format(totals.staff_salary_paid_total) }}
+        = {{ t('this_month_total_saving') }} Rs {{ "{:,}".format(totals.total_saving) }}</small>
+      <small>{{ t('staff_salary_still_to_pay') }}: Rs {{ "{:,}".format(totals.staff_salary_still_to_pay_total) }}</small>
+      <small>{{ t('saving_staff_salary_note') }}</small>
+    </div>
+  </div>
+</section>
+
+{# Occupancy by room: simple progress bars like the reference. #}
+{% if room_sections %}
+<section class="card occupancy-card">
+  <h2>{{ t('occupancy_by_room') }}</h2>
+  <div class="occupancy-list">
+  {% for room in room_sections %}
+    {% set occupied = room.tenants|length %}
+    {% set pct = ((occupied * 100) // room.capacity) if room.capacity else 0 %}
+    <a class="occupancy-row" href="{{ url_for('room_detail', room_id=room.id, month=month) }}">
+      <span class="occupancy-main"><strong>{{ room.name }}</strong>
+        <small>{{ occupied }} / {{ room.capacity }} {{ t('beds') }} · {{ room.vacant }} {{ t('vacant') }}</small></span>
+      <span class="occupancy-pct">{{ pct }}% <span aria-hidden="true">›</span></span>
+      <span class="occupancy-bar" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ pct }}%"></span></span>
+    </a>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# Count tiles: Tenants / Beds / Staff / Dues. #}
+<section class="stats count-tiles">
+  <a class="stat tile-tenants" href="{{ url_for('tenants') }}">
+    <span class="tile-icon">👥</span><span>{{ t('tenants') }}</span>
+    <strong>{{ totals.tenants }}</strong></a>
+  <a class="stat tile-beds" href="{{ url_for('availability') }}">
+    <span class="tile-icon">🛏️</span><span>{{ t('beds') }}</span>
+    <strong>{{ totals.tenants }} / {{ totals.beds }}</strong>
+    <small>{{ availability.vacant_beds }} {{ t('vacant') }}</small></a>
+  <a class="stat tile-staff" href="{{ url_for('staff') }}">
+    <span class="tile-icon">🧑‍🍳</span><span>{{ t('staff') }}</span>
+    <strong>{{ totals.staff_count }}</strong></a>
+  <a class="stat tile-dues" href="{{ url_for('reminders', month=month) }}">
+    <span class="tile-icon">🧾</span><span>{{ t('dues') }}</span>
+    <strong>{{ totals.dues_count }}</strong>
+    <small>Rs {{ "{:,}".format(totals.pending) }}</small></a>
+</section>
+
+<p class="remind-all-row"><a class="button primary-link remind-all-button"
+  href="{{ url_for('reminder_queue', month=month) }}">🔔 {{ t('remind_all') }} ({{ totals.dues_count }})</a></p>
+
+{# Quick View: who paid, who has not, with Remind To Pay. #}
+<section class="card quick-view">
+  <h2>👀 {{ t('quick_view') }} - {{ month_label }}</h2>
+  <div class="quick-columns">
+    <div class="quick-column paid-column">
+      <h3><a class="quick-view-link" href="{{ url_for('quick_view_list', status='paid', month=month) }}">✅ {{ t('paid_tenants') }} ({{ quick_paid|length }}) <span aria-hidden="true">›</span></a></h3>
+      {% if quick_paid %}<ul>
+        {% for row in quick_paid %}
+        <li><strong>{{ row.name }}</strong> <small>{{ row.room_name }}</small>
+          <span class="status paid">{{ t('status_paid') }}</span></li>
+        {% endfor %}</ul>
+      {% else %}<p class="note">{{ t('no_tenants') }}</p>{% endif %}
+    </div>
+    <div class="quick-column unpaid-column">
+      <h3><a class="quick-view-link" href="{{ url_for('quick_view_list', status='unpaid', month=month) }}">⏰ {{ t('unpaid_tenants') }} ({{ quick_unpaid|length }}) <span aria-hidden="true">›</span></a></h3>
+      {% if quick_unpaid %}<ul>
+        {% for row in quick_unpaid %}
+        <li><strong>{{ row.name }}</strong> <small>{{ row.room_name }}</small>
+          <span class="status {{ row.status }}">{{ t('still_to_pay') }}: Rs {{ "{:,}".format(row.balance) }}</span>
+          {% if row.reminder_whatsapp %}<a class="button" target="_blank" rel="noopener" href="{{ row.reminder_whatsapp }}">🔔 {{ t('remind_to_pay') }}</a>
+          {% elif row.reminder_sms %}<a class="button" href="{{ row.reminder_sms }}">🔔 {{ t('remind_to_pay') }}</a>
+          {% elif row.reminder_email %}<a class="button" href="{{ row.reminder_email }}">🔔 {{ t('remind_to_pay') }}</a>{% endif %}</li>
+        {% endfor %}</ul>
+      {% else %}<p class="note">{{ t('everyone_paid') }}</p>{% endif %}
+    </div>
+  </div>
+</section>
+
+{# Upcoming vacates: who gave notice and when the bed frees up. #}
+<section class="card upcoming-vacates">
+  <h2>🚪 {{ t('upcoming_vacates') }} ({{ upcoming_vacates|length }})</h2>
+  {% if upcoming_vacates %}<ul>
+    {% for notice in upcoming_vacates %}
+    <li><strong>{{ notice.tenant_name }}</strong> <small>{{ notice.room_name }}</small>
+      <span class="badge-vacating">{{ t('vacating_on') }} {{ notice.vacating_date }}</span>
+      <span class="badge-available">{{ t('bed_available_from') }} {{ notice.bed_available_from }}</span>
+      {{ t('notice_period') }}: {{ notice.notice_days }} {{ t('days') }} |
+      {{ t('refund_to_tenant') }}: Rs {{ "{:,}".format(notice.refund) }}
+      {% if notice.short_notice %}<strong class="warning">⚠️ &lt; {{ notice.notice_setting_days }} {{ t('days') }}</strong>{% endif %}
+    </li>
+    {% endfor %}</ul>
+  {% else %}<p class="note">{{ t('no_upcoming_vacates') }}</p>{% endif %}
+  <a class="button" href="{{ url_for('vacates') }}">{{ t('upcoming_vacates') }}</a>
+</section>
+
+<section class="card availability-card">
+  <h2>🛏️ {{ t('beds_available') }}: {{ availability.vacant_beds }} {{ t('vacant') }}</h2>
+  <p>{{ t('total_beds') }}: <strong>{{ availability.total_beds }}</strong> |
+     {{ t('vacant_beds') }}: <strong>{{ availability.vacant_beds }}</strong> |
+     {{ t('rooms_available') }}: <strong>{{ availability.rooms_available }} / {{ availability.total_rooms }}</strong></p>
+  {% if availability.upcoming_vacating_beds %}<p class="note">🚪 {{ availability.upcoming_vacating_beds }} {{ t('beds') }}: {% for room in rooms %}{% for notice in room.upcoming_vacates %}{{ room.name }} - {{ t('bed_available_from') }} {{ notice.bed_available_from }}{% if not loop.last %}; {% endif %}{% endfor %}{% endfor %}</p>{% endif %}
+  <a class="button" href="{{ url_for('availability') }}">{{ t('view_availability') }}</a>
+</section>
+
+{# Room-wise rent status: each room card lists its own tenants with
+   Paid / Still to pay. No separate still-pay or room-wise section. #}
+<h2>{{ t('who_paid') }} - {{ month_label }}</h2>
+{% for room in room_sections %}
+<section class="card room-card">
+  <h3><a class="room-link" href="{{ url_for('room_detail', room_id=room.id, month=month) }}">{{ room.name }}</a>
+    <small>({{ room.capacity }} {{ t('sharing') }}{% if room.floor %}, {{ room.floor }}{% endif %})</small>
+    {% if room.vacant %}<span class="badge-available">{{ room.vacant }} {{ t('vacant') }}</span>
+    {% else %}<span class="badge-full">{{ t('full') }}</span>{% endif %}
+    {% for notice in room.upcoming_vacates %}<span class="badge-vacating">{{ t('bed_available_from') }} {{ notice.bed_available_from }}</span>{% endfor %}
+  </h3>
+  <p>{{ t('paid') }}: <strong>{{ room.paid_count }}</strong> |
+     {{ t('still_to_pay') }}: <strong>{{ room.still_to_pay_count }}</strong>
+     (Rs {{ "{:,}".format(room.still_to_pay_amount) }})
+     <a class="button" href="{{ url_for('room_detail', room_id=room.id, month=month) }}">{{ t('view_room') }}</a></p>
+  {% if room.tenants %}
+  <table><tr><th>{{ t('tenant') }}</th><th>{{ t('rent') }}</th><th>{{ t('paid') }}</th><th>{{ t('balance') }}</th><th>{{ t('status') }}</th><th>{{ t('action') }}</th></tr>
+  {% for row in room.tenants %}
+  <tr><td>{{ row.name }}{% if row.vacating_date %} <span class="badge-vacating">🚪 {{ t('vacating_on') }} {{ row.vacating_date }} · {{ t('bed_available_from') }} {{ row.bed_available_from }}</span>{% endif %}</td><td>Rs {{ "{:,}".format(row.rent) }}</td>
+  <td>Rs {{ "{:,}".format(row.paid) }}</td><td>Rs {{ "{:,}".format(row.balance) }}</td>
+  <td>{% if row.balance > 0 %}<span class="status {{ row.status }}">{{ t('still_to_pay') }}</span>
+      {% else %}<span class="status paid">{{ t('status_paid') }}</span>{% endif %}</td>
+  <td>{% if row.balance > 0 %}
+  {{ record_payment_form(row, month, today) }}
+  {% else %}{{ t('done') }}{% endif %}
+  <button type="button" data-open-history="history-{{ row.id }}">{{ t('payment_history') }}</button>
+  <a class="button" href="{{ url_for('tenants') }}">{{ t('edit_tenant') }}</a>
+  <form method="post" action="{{ url_for('vacate_tenant', tenant_id=row.id) }}"
+    data-confirm="Remove {{ row.name }} from {{ row.room_name }}? Their payment history will be kept, and you can add them back from the Tenants page.">
+  <button type="submit" class="danger">{{ t('remove_tenant') }}</button></form></td></tr>
+  {% endfor %}
+  </table>
+  {% else %}<p class="note">{{ t('no_tenants_in_room') }}</p>{% endif %}
+</section>
+{% else %}<p class="card">{{ t('no_rooms') }}</p>{% endfor %}
+<p><a href="{{ url_for('pending_csv', month=month) }}">{{ t('download_pending') }}</a></p>
+{% for row in rows %}{% include "_history_modal.html" %}{% endfor %}
+{% endblock %}

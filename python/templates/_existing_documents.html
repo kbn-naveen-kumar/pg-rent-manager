@@ -1,0 +1,25 @@
+{% for heading, docs, empty_key in [
+    (t('aadhaar_card'), row.aadhaar_documents, 'no_aadhaar_card'),
+    (t('passport_photo'), row.passport_documents, 'no_passport_photo')] %}
+<h3>{{ heading }}</h3>
+{% if docs %}
+<ul class="document-list">
+  {% for doc in docs %}
+  <li>
+    {% if doc.is_demo %}<span class="badge">{{ t('demo_document') }}</span>{% endif %}
+    {{ doc.original_name }}
+    <small>{{ (doc.size_bytes / 1024)|round(1) }} KB · {{ doc.uploaded_at }}</small>
+    <br>
+    <a class="button" target="_blank" rel="noopener"
+       href="{{ url_for('view_document', document_id=doc.id) }}">{{ t('view') }}</a>
+    <a class="button"
+       href="{{ url_for('download_document', document_id=doc.id) }}">{{ t('download') }}</a>
+    <button type="submit" class="danger"
+            formaction="{{ url_for('delete_document', document_id=doc.id) }}"
+            formmethod="post" formnovalidate
+            data-confirm-click="Delete document {{ doc.original_name }} of {{ row.name }}? This cannot be undone.">{{ t('delete') }}</button>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p class="note">{{ t(empty_key) }}</p>{% endif %}
+{% endfor %}

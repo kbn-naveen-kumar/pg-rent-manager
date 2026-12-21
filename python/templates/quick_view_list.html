@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block content %}
+<p><a href="{{ url_for('dashboard', month=month) }}">&larr; {{ t('back_to_dashboard') }}</a></p>
+<h1>{% if status == 'paid' %}✅ {{ t('paid_tenants') }}{% else %}⏰ {{ t('unpaid_tenants') }}{% endif %} ({{ tenants|length }}) - {{ month_label }}</h1>
+<section class="card quick-view-list">
+  {% if tenants %}
+  <ul>
+    {% for row in tenants %}
+    <li>
+      <span class="quick-view-tenant"><strong>{{ row.name }}</strong>
+        <small>{{ row.room_name }}</small></span>
+      <span class="quick-view-amount">
+        {{ t('rent') }}: Rs {{ "{:,}".format(row.rent) }} |
+        {{ t('paid') }}: Rs {{ "{:,}".format(row.paid) }} |
+        {{ t('balance') }}: Rs {{ "{:,}".format(row.balance) }}
+      </span>
+      {% if status == 'paid' %}
+      <span class="status paid">{{ t('status_paid') }}</span>
+      {% else %}
+      <span class="status {{ row.status }}">{{ t('still_to_pay') }}: Rs {{ "{:,}".format(row.balance) }}</span>
+      {% if row.reminder_whatsapp %}<a class="button" target="_blank" rel="noopener" href="{{ row.reminder_whatsapp }}">🔔 {{ t('remind_to_pay') }}</a>
+      {% elif row.reminder_sms %}<a class="button" href="{{ row.reminder_sms }}">🔔 {{ t('remind_to_pay') }}</a>
+      {% elif row.reminder_email %}<a class="button" href="{{ row.reminder_email }}">🔔 {{ t('remind_to_pay') }}</a>{% endif %}
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% elif status == 'paid' %}
+  <p class="note">{{ t('no_tenants') }}</p>
+  {% else %}
+  <p class="note">{{ t('everyone_paid') }}</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block content %}
+<h1>Rent receipt - {{ payment.tenant_name }}</h1>
+<p>Payment recorded for <strong>{{ payment.tenant_name }}</strong>
+({{ payment.room_name }}) - {{ month_label }}.</p>
+<p><strong>{{ t('receipt_number') }}: {{ payment.receipt_no }}</strong></p>
+<section class="card">
+  <p><strong>{{ t('amount_paid') }}: Rs {{ "{:,}".format(payment.amount) }}</strong></p>
+  <p><strong>{{ t('balance_pending') }}: Rs {{ "{:,}".format(payment.balance) }}</strong></p>
+</section>
+
+<article class="card receipt-panel">
+  <h2>Receipt</h2>
+  <pre>{{ receipt_text }}</pre>
+  <p class="note short-note">{{ t('manual_whatsapp_note') }}</p>
+  <div class="action-grid receipt-actions">
+  {% if payment.whatsapp_url %}<a class="button primary-link" href="{{ payment.whatsapp_url }}" target="_blank" rel="noopener">💬 {{ t('send_receipt_whatsapp') }}</a>{% else %}<p class="note short-note">{{ t('not_on_whatsapp') }}</p>{% endif %}
+  <a class="button" href="{{ url_for('dashboard') }}">{{ t('done') }}</a>
+  </div>
+  {% if payment.email and payment.email_status == 'sent' %}
+  <p class="note short-note"><strong>Email sent to {{ payment.email }}</strong>{% if payment.email_sent_at %} at {{ payment.email_sent_at }}{% endif %}.</p>
+  {% endif %}
+</article>
+{% endblock %}
