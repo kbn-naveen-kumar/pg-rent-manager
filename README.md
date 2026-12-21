@@ -1,6 +1,6 @@
 # PG Rent Manager
 
-**Live website:** https://kbn-naveen-kumar.github.io/pg-rent-manager/
+**Live website:** https://tinyurl.com/pg-rent-manager-app
 
 A simple, phone-first website for PG (paying guest) owners to track rooms, beds, tenants and monthly rent — who has paid, who is still pending — with WhatsApp rent reminders and receipts, staff salary advances, and vacate notices.
 
