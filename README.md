@@ -109,3 +109,5 @@ pg-rent-manager/
 
 - **Live demo link:** rooms, tenants, payments and documents stay in that visitor's own browser only. It is for trying the website.
 - **Python version:** data is stored in the SQLite database and uploads folder on the computer/server where it runs, with daily backup support, so each PG owner's account data stays separate and safe on the server.
+
+**Report:**[PG Rent Manager Report](PG_Rent_Manager_Report.pdf)
