@@ -17,6 +17,13 @@ CREATE TABLE IF NOT EXISTS accounts (
     notice_period_days INTEGER DEFAULT 30,
     language TEXT DEFAULT 'en',
     next_receipt_number INTEGER NOT NULL DEFAULT 1,
+    sms_provider TEXT DEFAULT 'smsgate_cloud',
+    sms_sender_id TEXT DEFAULT '',
+    sms_reminder_template_id TEXT DEFAULT '',
+    sms_receipt_template_id TEXT DEFAULT '',
+    sms_generic_url TEXT DEFAULT '',
+    sms_auto_reminders INTEGER DEFAULT 1,
+    sms_auto_receipt INTEGER DEFAULT 1,
     is_demo INTEGER DEFAULT 0,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
@@ -120,8 +127,26 @@ CREATE TABLE IF NOT EXISTS payments (
     email_status TEXT DEFAULT '',
     email_sent_at TEXT DEFAULT '',
     email_note TEXT DEFAULT '',
+    sms_status TEXT DEFAULT '',
+    sms_sent_at TEXT DEFAULT '',
+    sms_note TEXT DEFAULT '',
     receipt_number INTEGER,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP
+);
+-- Automatic SMS (optional, paid): non-secret provider settings live on
+-- the account; the API key itself is only a server environment variable.
+-- sms_log stops the daily reminder job sending the same reminder twice.
+CREATE TABLE IF NOT EXISTS sms_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    account_id INTEGER NOT NULL REFERENCES accounts(id),
+    tenant_id INTEGER NOT NULL REFERENCES tenants(id),
+    month TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    sent_on TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'sent',
+    note TEXT DEFAULT '',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(account_id, tenant_id, month, kind, sent_on)
 );
 """
 
@@ -163,9 +188,24 @@ def init_db(db_path):
     for column, definition in (
             ("email_status", "TEXT DEFAULT ''"),
             ("email_sent_at", "TEXT DEFAULT ''"),
-            ("email_note", "TEXT DEFAULT ''")):
+            ("email_note", "TEXT DEFAULT ''"),
+            ("sms_status", "TEXT DEFAULT ''"),
+            ("sms_sent_at", "TEXT DEFAULT ''"),
+            ("sms_note", "TEXT DEFAULT ''")):
         if column not in payment_columns:
             conn.execute(f"ALTER TABLE payments ADD COLUMN {column} {definition}")
+    # Migration for optional automatic SMS settings. Only non-secret
+    # values are stored; the provider API key stays in server env vars.
+    for column, definition in (
+            ("sms_provider", "TEXT DEFAULT 'smsgate_cloud'"),
+            ("sms_sender_id", "TEXT DEFAULT ''"),
+            ("sms_reminder_template_id", "TEXT DEFAULT ''"),
+            ("sms_receipt_template_id", "TEXT DEFAULT ''"),
+            ("sms_generic_url", "TEXT DEFAULT ''"),
+            ("sms_auto_reminders", "INTEGER DEFAULT 1"),
+            ("sms_auto_receipt", "INTEGER DEFAULT 1")):
+        if column not in columns:
+            conn.execute(f"ALTER TABLE accounts ADD COLUMN {column} {definition}")
     # Migration for sequential receipt numbers: each account/PG has its
     # own counter starting at 001 (accounts.next_receipt_number), and
     # every payment stores the number it was given

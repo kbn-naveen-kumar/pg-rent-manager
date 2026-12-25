@@ -32,6 +32,7 @@ from werkzeug.utils import secure_filename
 from translations import LANGUAGES, normalise_language, translate
 
 from database import connect, init_db
+from sms import PROVIDERS, PROVIDER_LABELS, send_sms, sms_status
 from utils import (availability_summary, bed_available_from, current_month,
                    deposit_refund,
                    format_receipt_number, make_text_pdf, month_label,
@@ -275,6 +276,79 @@ def create_app(db_path=None, testing=False, upload_folder=None):
             "detail": "No valid 10-digit phone number for this tenant. "
                       "Add one in Edit tenant, or copy the message below.",
             "link": "", "link_label": ""}]
+
+    # ---------- automatic message ----------
+    # One button in Reminders. SMSGate (free, owner Android + SIM)
+    # is the hidden default; credentials live only in server env.
+    def account_sms_settings(account, template_kind="reminder"):
+        settings = dict(account)
+        if not settings.get("sms_provider") or \
+                settings["sms_provider"] == "off":
+            settings["sms_provider"] = "smsgate_cloud"
+        settings["template_id"] = (
+            account["sms_receipt_template_id"]
+            if template_kind == "receipt"
+            else account["sms_reminder_template_id"]) or ""
+        return settings
+
+    def sms_transport():
+        """Injectable in tests via app.config['SMS_TRANSPORT']."""
+        return app.config.get("SMS_TRANSPORT")
+
+    def reminder_sms_variables(account, row, month):
+        due = effective_due_day(account, row)
+        return [account["pg_name"], month_label(month, "en"),
+                f"{row['balance']:,}", f"{due:02d} {month_label(month, 'en')}"]
+
+    def send_reminder_sms(account, row, month, kind):
+        """One automatic reminder SMS to an unpaid tenant."""
+        message = reminder_message(
+            row, account["pg_name"], month,
+            effective_due_day(account, row), kind,
+            lang=current_language())
+        return send_sms(
+            account_sms_settings(account, "reminder"), row.get("phone"),
+            message, reminder_sms_variables(account, row, month),
+            transport=sms_transport())
+
+    def send_automatic_reminder_sms(account, month, kind, log=True):
+        """SMS every pending tenant once; paid tenants are excluded.
+
+        Returns (sent, failed, skipped) counts with per-tenant notes.
+        With log=True each success is recorded in sms_log so the daily
+        job can never send the same tenant the same reminder twice in
+        one day.
+        """
+        rows = reminder_recipients(tenant_rows(account, month), kind)
+        sent, failed, skipped, notes = 0, 0, 0, []
+        for row in rows:
+            if log:
+                already = db().execute(
+                    """SELECT id FROM sms_log WHERE account_id = ?
+                       AND tenant_id = ? AND month = ? AND kind = ?
+                       AND sent_on = ? AND status = 'sent'""",
+                    (account["id"], row["id"], month, kind,
+                     today().isoformat())).fetchone()
+                if already:
+                    skipped += 1
+                    continue
+            try:
+                note = send_reminder_sms(account, row, month, kind)
+                sent += 1
+                notes.append(f"{row['name']}: {note}")
+                if log:
+                    db().execute(
+                        """INSERT OR IGNORE INTO sms_log
+                           (account_id, tenant_id, month, kind, sent_on,
+                            status, note) VALUES (?, ?, ?, ?, ?, 'sent', ?)""",
+                        (account["id"], row["id"], month, kind,
+                         today().isoformat(), note))
+            except Exception as error:
+                failed += 1
+                notes.append(f"{row['name']}: SMS not sent. {error}")
+        db().commit()
+        return {"sent": sent, "failed": failed, "skipped": skipped,
+                "total_pending": len(rows), "notes": notes}
 
     # ---------- rent calculation ----------
     def effective_rent(tenant_rent, room_default_rent):
@@ -2023,6 +2097,8 @@ def create_app(db_path=None, testing=False, upload_folder=None):
             # Free automatic email receipt only when SMTP is configured
             # and tenant email exists. WhatsApp stays manual below.
             attempt_receipt_email(account, payment_id)
+            if account["sms_auto_receipt"]:
+                attempt_receipt_sms(account, payment_id)
             flash(f"Payment recorded for {tenant['name']}. "
                   "Receipt is ready now.")
             return redirect(url_for("receipt_send", payment_id=payment_id))
@@ -2115,6 +2191,31 @@ def create_app(db_path=None, testing=False, upload_folder=None):
              payment_id, account["id"]))
         db().commit()
         return result
+
+    def attempt_receipt_sms(account, payment_id):
+        """Auto-SMS receipt if owner turned it on; store honest status."""
+        payment, text = receipt_details(account, payment_id)
+        if payment is None:
+            return {"status": "missing", "detail": "Receipt not found."}
+        variables = [account["pg_name"], payment["receipt_no"],
+                     f"{payment['amount']:,}", f"{payment['balance']:,}",
+                     month_label(payment["month"], "en")]
+        try:
+            detail = send_sms(
+                account_sms_settings(account, "receipt"),
+                payment.get("phone"), text, variables,
+                transport=sms_transport())
+            status = "sent"
+        except Exception as error:
+            detail, status = f"SMS not sent. {error}", "failed"
+        sent_at = (datetime.now().isoformat(timespec="seconds")
+                   if status == "sent" else "")
+        db().execute(
+            """UPDATE payments SET sms_status = ?, sms_sent_at = ?,
+               sms_note = ? WHERE id = ? AND account_id = ?""",
+            (status, sent_at, detail, payment_id, account["id"]))
+        db().commit()
+        return {"status": status, "detail": detail}
 
 
     # ---------- receipt / report downloads ----------
@@ -2282,6 +2383,7 @@ def create_app(db_path=None, testing=False, upload_folder=None):
             return redirect(url_for("payments"))
         return render_template(
             "receipt.html", payment=payment, receipt_text=text,
+            sms_status=sms_status(dict(account)),
             month_label=month_label(payment["month"], current_language()))
 
     @app.route("/payments/<int:payment_id>/receipt-email-send",
@@ -2295,6 +2397,20 @@ def create_app(db_path=None, testing=False, upload_folder=None):
             flash("Receipt not found.")
             return redirect(url_for("payments"))
         result = attempt_receipt_email(account, payment_id)
+        flash(result["detail"])
+        return redirect(url_for("receipt_send", payment_id=payment_id))
+
+    @app.route("/payments/<int:payment_id>/receipt-sms-send",
+               methods=["POST"])
+    @login_required
+    def receipt_sms_send(payment_id):
+        """Send/resend receipt by automatic SMS (paid option)."""
+        account = current_account()
+        payment, _text = receipt_details(account, payment_id)
+        if payment is None:
+            flash("Receipt not found.")
+            return redirect(url_for("payments"))
+        result = attempt_receipt_sms(account, payment_id)
         flash(result["detail"])
         return redirect(url_for("receipt_send", payment_id=payment_id))
 
@@ -2705,6 +2821,7 @@ def create_app(db_path=None, testing=False, upload_folder=None):
             queue_count=sum(1 for row in tenant_rows(account, month)
                             if row["balance"] > 0),
             smtp_status=smtp_status(),
+            sms_status=sms_status(dict(account)),
             month_label=month_label(month, current_language()))
 
 
@@ -2906,6 +3023,72 @@ def create_app(db_path=None, testing=False, upload_folder=None):
             "reminder_send.html", results=results, month=month,
             month_label=month_label(month, current_language()), kind=kind, send_all=True)
 
+    @app.route("/reminders/sms-all", methods=["POST"])
+    @login_required
+    def send_reminder_sms_all():
+        """Send automatic message to pending tenants only."""
+        account = current_account()
+        month = request.form.get("month") or current_month()
+        kind = request.form.get("kind") or "overdue"
+        result = send_automatic_reminder_sms(account, month, kind)
+        if result["sent"]:
+            flash(f"Automatic message: {result['sent']} sent.")
+        elif result["skipped"]:
+            flash("Already sent today.")
+        elif result["failed"]:
+            flash("Automatic message not ready.")
+        else:
+            flash("No pending tenants.")
+        return redirect(url_for("reminders", month=month, kind=kind))
+
+    @app.route("/reminders/sms-one", methods=["POST"])
+    @login_required
+    def send_reminder_sms_one():
+        """Automatic SMS to one pending tenant."""
+        account = current_account()
+        month = request.form.get("month") or current_month()
+        kind = request.form.get("kind") or "overdue"
+        try:
+            tenant_id = int(request.form.get("tenant_id") or 0)
+        except ValueError:
+            tenant_id = 0
+        rows = [row for row in tenant_rows(account, month)
+                if row["id"] == tenant_id and row["balance"] > 0]
+        if not rows:
+            flash("That tenant has no pending rent, so no SMS was sent.")
+            return redirect(url_for("reminders", month=month, kind=kind))
+        try:
+            flash(send_reminder_sms(account, rows[0], month, kind))
+        except Exception as error:
+            flash(f"SMS not sent. {error}")
+        return redirect(url_for("reminders", month=month, kind=kind))
+
+    @app.route("/cron/sms-reminders", methods=["POST"])
+    def cron_sms_reminders():
+        """Daily automatic reminders, called by the host's cron job.
+
+        Protected by the CRON_SECRET server environment variable
+        (header X-Cron-Secret). Sends only for accounts that turned
+        automatic SMS reminders on, only to unpaid tenants, and
+        sms_log stops a second run the same day sending duplicates.
+        """
+        secret = os.environ.get("CRON_SECRET", "")
+        if not secret or request.headers.get("X-Cron-Secret") != secret:
+            return jsonify(status="unauthorized"), 401
+        month = current_month(today())
+        totals = {"sent": 0, "failed": 0, "skipped": 0, "accounts": 0}
+        for account in db().execute(
+                """SELECT * FROM accounts WHERE sms_auto_reminders = 1
+                   AND sms_provider != 'off' AND is_demo = 0""").fetchall():
+            kind = reminder_kind(today(), month, account["due_day"])
+            if kind is None:
+                continue
+            totals["accounts"] += 1
+            result = send_automatic_reminder_sms(account, month, kind)
+            for key in ("sent", "failed", "skipped"):
+                totals[key] += result[key]
+        return jsonify(status="ok", **totals)
+
 
     # ---------- tenant document files (internal routes) ----------
     # No separate Documents page/button: upload happens in Add/Edit
@@ -3016,7 +3199,69 @@ def create_app(db_path=None, testing=False, upload_folder=None):
             flash("Settings saved.")
             return redirect(url_for("settings"))
         return render_template(
-            "settings.html", smtp_status=smtp_status())
+            "settings.html", smtp_status=smtp_status(),
+            sms_status=sms_status(dict(account)),
+            sms_providers=PROVIDERS, sms_labels=PROVIDER_LABELS)
+
+    @app.route("/settings/sms", methods=["POST"])
+    @login_required
+    def settings_sms():
+        """Save non-secret SMS settings. The API key is never accepted
+        here; it lives only in server environment variables."""
+        account = current_account()
+        provider = (request.form.get("sms_provider") or "smsgate_cloud").strip().lower()
+        if provider not in PROVIDERS or provider == "off":
+            provider = "smsgate_cloud"
+        sender_id = re.sub(r"[^A-Za-z0-9]", "",
+                           request.form.get("sms_sender_id", account["sms_sender_id"] or ""))[:6].upper()
+        generic_url = request.form.get("sms_generic_url", account["sms_generic_url"] or "").strip()
+        if generic_url and provider == "generic" and not \
+                generic_url.lower().startswith("https://"):
+            flash("Not saved.")
+            return redirect(url_for("settings"))
+        if generic_url and provider == "smsgate_local" and not \
+                generic_url.lower().startswith(("http://", "https://")):
+            flash("Not saved.")
+            return redirect(url_for("settings"))
+        db().execute(
+            """UPDATE accounts SET sms_provider = ?, sms_sender_id = ?,
+               sms_reminder_template_id = ?, sms_receipt_template_id = ?,
+               sms_generic_url = ?, sms_auto_reminders = ?,
+               sms_auto_receipt = ? WHERE id = ?""",
+            (provider, sender_id,
+             request.form.get("sms_reminder_template_id", account["sms_reminder_template_id"] or "").strip()[:64],
+             request.form.get("sms_receipt_template_id", account["sms_receipt_template_id"] or "").strip()[:64],
+             generic_url[:300],
+             1 if request.form.get("sms_auto_reminders") else 0,
+             1 if (request.form.get("sms_auto_receipt")
+                   or request.form.get("sms_auto_reminders")) else 0,
+             account["id"]))
+        db().commit()
+        flash("Saved.")
+        return redirect(url_for("settings"))
+
+    @app.route("/settings/sms/test", methods=["POST"])
+    @login_required
+    def settings_sms_test():
+        """Send one test SMS to the owner's own number.
+
+        Only works with the owner's provider account/key/balance;
+        this uses about Rs 0.25 of their credit after free credit.
+        """
+        account = current_account()
+        phone = request.form.get("test_phone", "")
+        message = (f"This is from \"{account['pg_name']}\". "
+                   "Automatic SMS test from PG Rent Manager. "
+                   "If you got this, SMS is working.")
+        variables = [account["pg_name"], month_label(current_month(), "en"),
+                     "0", "today"]
+        try:
+            flash(send_sms(account_sms_settings(account, "reminder"),
+                           phone, message, variables,
+                           transport=sms_transport()))
+        except Exception as error:
+            flash(f"Test SMS not sent. {error}")
+        return redirect(url_for("settings"))
 
     @app.route("/settings/clear-data", methods=["POST"])
     @login_required

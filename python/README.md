@@ -475,3 +475,38 @@ email address; otherwise it is manual `mailto:` only.
   and a reminder centre generating WhatsApp rent reminders.
 - Wrote pytest tests covering password/identifier validation, account data
   isolation, capacity rules, partial-payment balance and reminder logic.
+
+## Automatic SMS (SMSGate free main option)
+
+Manual WhatsApp stays the free default. Reminders has one
+**Send automatic message** button; Settings has only an
+**Automatic message** ON/OFF toggle. No provider fields or
+explanations are shown in the website. SMSGate is the hidden default.
+
+- **SMSGate (main free option):** install the SMS Gateway app on an
+  **Android phone** with a SIM, keep the phone **ON + internet**.
+  No fixed SMS limit from SMSGate; SMS uses the owner's SIM plan
+  (many plans include daily SMS). **iPhone cannot send** - Apple does
+  not allow apps to send SMS, so iPhone owners need a spare Android
+  phone. Cloud mode works from anywhere; Local mode needs the website
+  server on the same Wi-Fi/network as the phone.
+- **textbee:** also your Android phone + SIM, free 300 SMS/month,
+  50/day.
+- **Fast2SMS Quick (paid second option, no Android needed):** Rs 50
+  free signup credit (about 200 SMS), no DLT, random sender, then
+  about Rs 0.25 per SMS. Quick API unlock needs Rs 100 total recharge.
+- **Fast2SMS DLT / MSG91 / Generic HTTPS:** paid per SMS, own sender
+  ID + approved templates (DLT/MSG91).
+
+Setup: SMSGate username/password (shown in the Android app) go in
+server environment variables `SMSGATE_USERNAME` / `SMSGATE_PASSWORD`;
+textbee/Fast2SMS/MSG91 keys go in `TEXTBEE_API_KEY` /
+`FAST2SMS_API_KEY` / `MSG91_AUTH_KEY` (or `SMS_API_KEY`). Credentials
+are never entered or shown in the website.
+
+Reminder SMS goes only to tenants with pending rent (paid tenants are
+excluded), one tap on **Send automatic message** for all pending. Receipt
+SMS sends automatically after Mark Paid when turned on. For daily
+reminders, the host cron can POST `/cron/sms-reminders` once a day
+with header `X-Cron-Secret` matching `CRON_SECRET`; duplicate sends
+the same day are blocked by `sms_log`.
