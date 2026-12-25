@@ -4899,6 +4899,20 @@ function remindQueueModalHtml(){
       '<button class="btn btn-ghost" data-action="queue-pause">⏸ '+esc(tr("queue_pause"))+'</button>'+
     '</div>';
 }
+function sendAutomaticMessage(){
+  var mk=state.currentMonth;
+  var unpaid=state.tenants.filter(function(t){return balanceOf(t,mk)>0;});
+  if(!unpaid.length){toast(tr("everyone_paid",{month:monthLabel(mk)}));render();return;}
+  var endpoint=window.PG_SMS_ENDPOINT||(state.settings&&state.settings.smsEndpoint)||"";
+  try{endpoint=endpoint||localStorage.getItem("pgSmsEndpoint")||"";}catch(e){}
+  if(!endpoint){toast("Automatic message not ready");render();return;}
+  fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+    month:mk,pgName:state.settings.pgName,
+    tenants:unpaid.map(function(t){return {name:t.name,phone:t.phone,balance:balanceOf(t,mk),message:reminderMessage(t,ui.reminderType,mk)};})
+  })}).then(function(r){if(!r.ok)throw new Error("bad");return r.json().catch(function(){return {};});})
+  .then(function(d){toast("Automatic message: "+(d.sent!=null?d.sent:unpaid.length)+" sent.");render();})
+  .catch(function(){toast("Automatic message not ready");render();});
+}
 function viewReminders(){
   var mk=state.currentMonth;
   var unpaid=state.tenants.filter(function(t){return balanceOf(t,mk)>0;});
@@ -4917,6 +4931,7 @@ function viewReminders(){
         '<div class="rt-desc">'+esc(x[2])+'</div></button>';
     }).join("")+'</div>'+
   '<div class="note">'+esc(tr("whatsapp_only_note"))+'</div>'+
+  '<button class="btn btn-primary queue-big" data-action="send-automatic-message" style="width:100%;margin:8px 0">📩 Send automatic message</button>'+
   (unpaid.length||(getQueue()&&!getQueue().finished)?remindAllCardHtml(unpaid,mk):'')+
   '<h3 class="section-title">'+esc(tr("who_get",{count:unpaid.length}))+'</h3>'+
   (unpaid.length?'<div class="grid">'+unpaid.map(function(t){
@@ -6170,6 +6185,7 @@ document.addEventListener("click",function(ev){
   }
   else if(a==="toggle-avail-only"){ui.availOnly=!ui.availOnly;render();}
   else if(a==="reminder-type"){ui.reminderType=el.getAttribute("data-type");render();}
+  else if(a==="send-automatic-message"){sendAutomaticMessage();}
   else if(a==="copy-reminder"){copyText(reminderMessage(tenantById(id),ui.reminderType,mk),"Reminder copied — paste it anywhere.");}
   else if(a==="copy-receipt"){
     var ct=tenantById(id), cmk=el.getAttribute("data-month")||mk, centryId=el.getAttribute("data-entry");
