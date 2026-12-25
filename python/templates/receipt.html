@@ -16,6 +16,9 @@
   {% if payment.whatsapp_url %}<a class="button primary-link" href="{{ payment.whatsapp_url }}" target="_blank" rel="noopener">💬 {{ t('send_receipt_whatsapp') }}</a>{% else %}<p class="note short-note">{{ t('not_on_whatsapp') }}</p>{% endif %}
   <a class="button" href="{{ url_for('dashboard') }}">{{ t('done') }}</a>
   </div>
+  {% if payment.sms_status == 'sent' %}
+  <p class="note short-note"><strong>Receipt SMS sent</strong>{% if payment.sms_sent_at %} at {{ payment.sms_sent_at }}{% endif %}.</p>
+  {% endif %}
   {% if payment.email and payment.email_status == 'sent' %}
   <p class="note short-note"><strong>Email sent to {{ payment.email }}</strong>{% if payment.email_sent_at %} at {{ payment.email_sent_at }}{% endif %}.</p>
   {% endif %}

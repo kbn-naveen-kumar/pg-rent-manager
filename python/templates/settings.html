@@ -13,16 +13,12 @@
     </select></label>
   <button class="primary" type="submit">{{ t('save_settings') }}</button>
 </form>
-<section class="card settings-info">
-  <h2>WhatsApp: manual button</h2>
-  <p>{{ t('manual_whatsapp_note') }} No API setup needed.</p>
-  <h2>Email (SMTP): {% if smtp_status.configured %}Configured{% else %}Not configured{% endif %}</h2>
-  {% if smtp_status.configured %}
-  <p>Receipts/reminders email automatically. WhatsApp stays manual.</p>
-  {% else %}
-  <p>Email is <strong>not automatic</strong> yet. Missing: <code>{{ smtp_status.missing|join(', ') }}</code>.</p>
-  <p>Set <code>SMTP_HOST/PORT/USER/PASSWORD/FROM</code> on the server, then restart. Never paste the password here.</p>
-  {% endif %}
+<section class="card settings-info sms-settings">
+  <form method="post" action="{{ url_for('settings_sms') }}" class="compact-form">
+    <label class="check-row"><input type="checkbox" name="sms_auto_reminders" value="1"{% if account.sms_auto_reminders %} checked{% endif %}>
+      Automatic message</label>
+    <button class="primary" type="submit">Save</button>
+  </form>
 </section>
 <section class="card danger-zone">
   <h2>Remove data</h2>

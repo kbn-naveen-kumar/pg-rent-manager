@@ -1,6 +1,5 @@
 {% extends "base.html" %}{% block content %}
 <h1>{{ t('reminder_centre') }} - {{ month_label }}</h1>
-<p class="note short-note">{{ t('manual_whatsapp_note') }} {{ t('email_auto_note') }}</p>
 <p class="chip-row">
 <a class="button chip{% if kind == 'first' %} primary-link{% endif %}" href="?kind=first&month={{ month }}">{{ t('first_of_month') }}</a>
 <a class="button chip{% if kind == 'day_before' %} primary-link{% endif %}" href="?kind=day_before&month={{ month }}">{{ t('day_before_due') }}</a>
@@ -8,6 +7,13 @@
 </p>
 <p class="remind-all-row"><a class="button primary-link remind-all-button"
   href="{{ url_for('reminder_queue', month=month, kind=kind) }}">🔔 {{ t('remind_all') }} ({{ queue_count }})</a></p>
+{% if rows %}
+<form method="post" action="{{ url_for('send_reminder_sms_all') }}">
+  <input type="hidden" name="month" value="{{ month }}">
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <button class="primary" type="submit">📩 Send automatic message</button>
+</form>
+{% endif %}
 {% if rows %}
 <form method="post" action="{{ url_for('send_reminder_all') }}"
   data-confirm="Prepare WhatsApp reminders for all {{ rows|length }} pending tenant(s)? WhatsApp buttons will be ready to tap one by one.{% if smtp_status.configured %} Email reminders will also be sent automatically to tenants with email.{% endif %}">
